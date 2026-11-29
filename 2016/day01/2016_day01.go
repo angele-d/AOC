@@ -1,4 +1,4 @@
-package main
+package day01
 
 import (
 	"fmt"
@@ -116,7 +116,7 @@ func Part2(values []string) {
 }
 
 func main() {
-	data, err := os.ReadFile("datas/2016_day01_data")
+	data, err := os.ReadFile("2016_day01_data")
 	if err != nil {
 		panic(err)
 	}
