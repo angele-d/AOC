@@ -13,6 +13,8 @@
 - [Basic things in Go](#basic-things-in-go)
   - [Manhattan distance](#manhattan-distance)
   - [Convertion string - int](#convertion-string---int)
+  - [Variables](#variables)
+  - [If else](#if-else)
   - [For loop](#for-loop)
   - [Functions](#functions)
   - [Struct](#struct)
@@ -237,7 +239,7 @@ strconv.ParseInt("123", 10, 64) // string -> int64
 strconv.ParseFloat("3.14", 64)  // string -> float64
 ```
 
-### Variables
+### Variables
 
 ```go
 var name = "Hello, World!"
@@ -245,7 +247,7 @@ var name = "Hello, World!"
 name2 := "Hello, World!"
 ```
 
-### If else
+### If else
 
 ```go
 if number > 10 {
