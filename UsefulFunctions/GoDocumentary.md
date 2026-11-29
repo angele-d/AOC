@@ -1,0 +1,365 @@
+
+<h1>Go Documentation</h1>
+
+- [File lecture](#file-lecture)
+  - [ReadFile](#readfile)
+  - [bufio.Scanner : Read file line by line](#bufioscanner--read-file-line-by-line)
+- [Slices = Dynamic arrays](#slices--dynamic-arrays)
+- [Grid = \[\]string or \[\]\[\]rune](#grid--string-or-rune)
+- [Maps = Hash tables](#maps--hash-tables)
+  - [To check visited elements](#to-check-visited-elements)
+- [Strings](#strings)
+- [math](#math)
+- [Basic things in Go](#basic-things-in-go)
+  - [Manhattan distance](#manhattan-distance)
+  - [Convertion string - int](#convertion-string---int)
+  - [For loop](#for-loop)
+  - [Functions](#functions)
+  - [Struct](#struct)
+    - [Point](#point)
+      - [Directions](#directions)
+
+## File lecture
+
+### ReadFile
+
+```go
+package main
+
+import (
+    "fmt"
+    "os"
+)
+
+func main() {
+    data, err := os.ReadFile("datas/day01.txt")
+    if err != nil {
+        panic(err)
+    }
+
+    input := string(data)
+
+    fmt.Println(input)
+}
+```
+
+### bufio.Scanner : Read file line by line
+
+```go
+package main
+
+import (
+    "bufio"
+    "fmt"
+    "os"
+)
+
+func main() {
+    file, err := os.Open("datas/day01.txt")
+
+    if err != nil {
+        panic(err)
+    }
+
+    defer file.Close()
+
+    scanner := bufio.NewScanner(file)
+
+    for scanner.Scan() {
+        line := scanner.Text()
+        fmt.Println(line)
+    }
+
+    if err := scanner.Err(); err != nil {
+        panic(err)
+    }
+}
+```
+
+## Slices = Dynamic arrays
+
+```go
+numbers := make([]int, 0) // Empty slice of int
+numbers := make([]int, 0, 1000) // Empty slice of int with a capacity of 1000
+numbers := []int{10, 20, 30, 40}
+numbers = append(numbers, 50)
+fmt.Println(numbers) // [10 20 30 40 50]
+fmt.Println(len(numbers)) // 5
+fmt.Println(numbers[0]) // First element
+fmt.Println(numbers[len(numbers)-1]) // Last element
+fmt.Println(numbers[1:3]) // Slice from index 1 to 3 (not included)
+```
+
+| Function | Usage |
+|----------|-------|
+| slices.Contains(slice, value) | Check if a slice contains a value |
+| slices.Sort(slice) | Sort a slice |
+
+## Grid = []string or [][]rune
+
+```go
+grid := []string{
+    "....",
+    ".#..",
+    "..#.",
+    "....",
+}
+
+// Loop through a grid
+for y, line := range grid {
+    for x, char := range line {
+        fmt.Printf("x=%d y=%d char=%c\n", x, y, char)
+    }
+}
+```
+
+```go
+grid := [][]rune{
+    []rune("...."),
+    []rune(".#.."),
+    []rune("..#."),
+    []rune("...."),
+}
+
+grid[1][1] = 'X'
+```
+
+## Maps = Hash tables
+
+```go
+myMap := make(map[string]int)
+myMap["one"] = 1
+myMap["two"] = 2
+myMap["three"]++
+myMap["two"]++
+fmt.Println(myMap["one"]) // 1
+fmt.Println(myMap["two"]) // 3
+```
+
+### To check visited elements
+
+```go
+visited := make(map[Point]bool)
+
+visited[Point{X: 2, Y: 3}] = true
+
+if visited[Point{X: 2, Y: 3}] {
+    fmt.Println("Already visited !")
+}
+```
+
+## Strings
+
+```go
+import "strings"
+```
+| Fonction | Usage |
+|----------|-------|
+| strings.Split(s,sep) | Spliting a string |
+| strings.Fields(s) | Spliting a string by spaces |
+| strings.TrimSpace(s) | Remove spaces at the beginning and at the end of a string |
+| strings.Trim(s, cutset) | Remove all characters in cutset at the beginning and at the end of a string |
+| strings.Contains(s, substr) | Check if a string contains a substring |
+| strings.HasPrefix(s, prefix) | Check if a string starts with a prefix |
+| strings.HasSuffix(s, suffix) | Check if a string ends with a suffix |
+| strings.ReplaceAll(s, old, new) | Replace all occurrences of old with new in a string |
+| strings.ToLower(s) | Convert a string to lowercase |
+| strings.ToUpper(s) | Convert a string to uppercase |
+| strings.Join(slice, sep) | Join a slice of strings with a separator |
+
+```go
+text := "12,34,56"
+
+numbers := strings.Split(text, ",")
+
+fmt.Println(numbers) // [12 34 56]
+```
+
+## math
+
+```go
+import "math"
+
+math.Abs(-5.0) // Absolute value
+math.Max(10.0, 20.0) // Find the maximum of two numbers
+math.Min(10.0, 20.0) // Find the minimum of two numbers
+math.Sqrt(25.0) // Square root
+math.Pow(2.0, 3.0) // Power
+math.Floor(3.8) // Round down = 3
+math.Ceil(3.2) // Round up = 4
+```
+
+---
+
+## Basic things in Go
+
+### Manhattan distance
+
+```go
+func manhattanDistance(x1, y1, x2, y2 int) int {
+    return abs(x1-x2) + abs(y1-y2)
+}
+func abs(x int) int {
+    if x < 0 {
+        return -x
+    }
+    return x
+}
+```
+
+With Point structure:
+
+```go
+type Point struct {
+    X int
+    Y int
+}
+
+func manhattanDistance(a, b Point) int {
+    return abs(a.X-b.X) + abs(a.Y-b.Y)
+}
+func abs(x int) int {
+    if x < 0 {
+        return -x
+    }
+    return x
+}
+```
+
+
+### Convertion string - int 
+
+```go
+import "strconv"
+strconv.Atoi("123")       // string -> int
+strconv.Itoa(123)         // int -> string
+strconv.ParseInt("123", 10, 64) // string -> int64
+strconv.ParseFloat("3.14", 64)  // string -> float64
+```
+
+### Variables
+
+```go
+var name = "Hello, World!"
+
+name2 := "Hello, World!"
+```
+
+### If else
+
+```go
+if number > 10 {
+    fmt.Println("Grand")
+} else if number == 10 {
+    fmt.Println("Égal à 10")
+} else {
+    fmt.Println("Petit")
+}
+```
+
+```go
+if value := 42; value > 10 {
+    fmt.Println("Supérieur à 10")
+}
+```
+
+### For loop
+
+```go
+for i := 0; i < 10; i++ {
+    fmt.Println(i)
+}
+```
+
+```go
+// Search inside a slice = dunamic array
+numbers := []int{10, 20, 30, 40}
+
+for index, value := range numbers {
+    fmt.Println(index, value)
+}
+```
+
+```go
+for _, value := range numbers {
+    fmt.Println(value)
+}
+// _ is used to ignore the index
+```
+
+```go
+// Infinite loop
+for {
+
+}
+```
+
+### Functions
+
+```go
+func add(a int, b int) int {
+    return a + b
+}
+```
+
+```go
+func add(a, b int) int {
+    return a + b
+}
+```
+
+```go
+func divide(a, b int) (int, error) {
+    if b == 0 {
+        return 0, fmt.Errorf("division par zéro")
+    }
+
+    return a / b, nil
+}
+result, err := divide(10, 2)
+if err != nil {
+    fmt.Println(err)
+    return
+}
+fmt.Println(result) // 5
+```
+
+### Struct
+
+#### Point
+
+```go
+type Point struct {
+    X int
+    Y int
+}
+
+func main() {
+    p := Point{X: 1, Y: 2}
+    fmt.Println(p) // {1 2}
+    fmt.Println(p.X) // 1
+}
+```
+
+##### Directions
+
+```go
+directions := []Point{
+    {X: 0, Y: -1}, // Up
+    {X: 0, Y: 1},  // Down
+    {X: -1, Y: 0}, // Left
+    {X: 1, Y: 0},  // Right
+}
+
+current := Point{X: 2, Y: 2}
+
+for _, dir := range directions {
+    next := Point{
+        X: current.X + dir.X,
+        Y: current.Y + dir.Y,
+    }
+
+    fmt.Println(next)
+}
+```
+
