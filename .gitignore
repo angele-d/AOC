@@ -5,3 +5,6 @@ venv
 # Ignore all example / data files
 *_data
 *_example
+
+# Compiled files
+part1

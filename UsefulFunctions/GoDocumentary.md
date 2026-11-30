@@ -22,12 +22,15 @@
   - [math](#math)
   - [sort](#sort)
 - [BASIC THINGS](#basic-things)
-  - [Manhattan distance](#manhattan-distance)
   - [Variables](#variables)
   - [If else](#if-else)
   - [For loop](#for-loop)
+  - [While](#while)
   - [Functions](#functions)
   - [Print](#print)
+- [SPECIFICS](#specifics)
+  - [Manhattan distance](#manhattan-distance)
+  - [MD5 hash](#md5-hash)
 
 # FILE LECTURE
 
@@ -372,42 +375,19 @@ sort.Slice(keys, func(i, j int) bool {
 | sort.SearchStrings(slice, value) | Search for a value in a sorted slice of string |
 | sort.Search(n int, func(i int) bool { return slice[i] >= value }) | Search for a value in a sorted slice of any type with a custom comparison function |
 
+## hex
+
+| Function | Usage |
+| ---------|-------|
+| hex.EncodeToString([]byte) | Convert a byte slice to a hexadecimal string |
+| hex.DecodeString(string) | Convert a hexadecimal string to a byte slice |
+| hex.Encode([]byte, []byte) | Convert a byte slice to a hexadecimal byte slice |
+| hex.Decode([]byte, []byte) | Convert a hexadecimal byte slice to a byte slice |
+
+
 ---
 
 # BASIC THINGS
-
-## Manhattan distance
-
-```go
-func manhattanDistance(x1, y1, x2, y2 int) int {
-    return abs(x1-x2) + abs(y1-y2)
-}
-func abs(x int) int {
-    if x < 0 {
-        return -x
-    }
-    return x
-}
-```
-
-With Point structure:
-
-```go
-type Point struct {
-    X int
-    Y int
-}
-
-func manhattanDistance(a, b Point) int {
-    return abs(a.X-b.X) + abs(a.Y-b.Y)
-}
-func abs(x int) int {
-    if x < 0 {
-        return -x
-    }
-    return x
-}
-```
 
 ## Variables
 
@@ -466,6 +446,14 @@ for {
 }
 ```
 
+## While
+
+```go
+for index > 1000 {
+    //
+}
+```
+
 ## Functions
 
 ```go
@@ -512,3 +500,52 @@ Formatting table:
 | %s | String |
 | %q | Quoted string |
 | %c | Character |
+
+---
+
+# SPECIFICS
+
+## Manhattan distance
+
+```go
+func manhattanDistance(x1, y1, x2, y2 int) int {
+    return abs(x1-x2) + abs(y1-y2)
+}
+func abs(x int) int {
+    if x < 0 {
+        return -x
+    }
+    return x
+}
+```
+
+With Point structure:
+
+```go
+type Point struct {
+    X int
+    Y int
+}
+
+func manhattanDistance(a, b Point) int {
+    return abs(a.X-b.X) + abs(a.Y-b.Y)
+}
+func abs(x int) int {
+    if x < 0 {
+        return -x
+    }
+    return x
+}
+```
+
+## MD5 hash
+
+```go
+// data = []byte
+dataStr := string(data)
+index := 0
+
+// toHash = string
+hash := md5.Sum([]byte(toHash))
+hashStr := hex.EncodeToString(hash[:])
+```
