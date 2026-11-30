@@ -4,6 +4,8 @@
 - [File lecture](#file-lecture)
   - [ReadFile](#readfile)
   - [bufio.Scanner : Read file line by line](#bufioscanner--read-file-line-by-line)
+- [Convertions](#convertions)
+  - [ASCII (int) - Letter](#ascii-int---letter)
 - [Slices = Dynamic arrays](#slices--dynamic-arrays)
 - [Grid = \[\]string or \[\]\[\]rune](#grid--string-or-rune)
 - [Maps = Hash tables](#maps--hash-tables)
@@ -12,7 +14,6 @@
 - [math](#math)
 - [Basic things in Go](#basic-things-in-go)
   - [Manhattan distance](#manhattan-distance)
-  - [Convertion string - int](#convertion-string---int)
   - [Variables](#variables)
   - [If else](#if-else)
   - [For loop](#for-loop)
@@ -78,6 +79,47 @@ func main() {
 }
 ```
 
+## Convertions
+
+### String - int 
+
+```go
+import "strconv"
+strconv.Atoi("123")       // string -> int
+strconv.Itoa(123)         // int -> string
+strconv.ParseInt("123", 10, 64) // string -> int64
+strconv.ParseFloat("3.14", 64)  // string -> float64
+```
+
+### ASCII (int) - Letter
+
+- Lowercase letters : 'a' = 97, 'b' = 98, ..., 'z' = 122
+- Uppercase letters : 'A' = 65, 'B' = 66, ..., 'Z' = 90
+
+
+```go
+// type of letter = rune ; type of letterStr = string
+for _, letter := range name {
+    indexLetter := int(letter) // rune -> int
+    letterStr := string(rune(indexLetter)) // int -> rune -> string
+}
+
+// type of letter = string
+letter := "a"
+ascii := int(letter[0]) // string -> int
+```
+
+**Exemple: Moving a lowercase letter by x positions**
+```go
+letter := "a"
+x := 3 // Nb of positions to move the letter
+
+ascii := int(letter[0]) // string -> int
+ascii = (ascii-'a'+x)%26 + 'a' // Move the letter by x positions
+newLetter := string(rune(ascii)) // int -> rune -> string
+
+```
+
 ## Slices = Dynamic arrays
 
 ```go
@@ -96,6 +138,9 @@ fmt.Println(numbers[1:3]) // Slice from index 1 to 3 (not included)
 |----------|-------|
 | slices.Contains(slice, value) | Check if a slice contains a value |
 | slices.Sort(slice) | Sort a slice |
+| slices.Reverse(slice) | Reverse a slice |
+| append(slice1, slice2...) | Append a slice to another slice |
+| slices.Index(slice, value) | Get the index of a value in a slice |
 
 ## Grid = []string or [][]rune
 
@@ -137,6 +182,19 @@ myMap["two"]++
 fmt.Println(myMap["one"]) // 1
 fmt.Println(myMap["two"]) // 3
 ```
+
+| Function | Usage |
+|----------|-------|
+| len(myMap) | Get the number of elements in a map |
+| delete(myMap, key) | Delete an element from a map |
+| for key, value := range myMap | Loop through a map |
+| for key := range myMap | Loop through a map (only keys) |
+| maps.Clone(myMap) | Clone a map |
+| maps.Copy(dst, src) | Copy a map to another map |
+| maps.DeleteFunc(myMap, func(key string, value int) bool { return value < 0 }) | Delete elements from a map based on a condition |
+| maps.Keys(myMap) | Get the keys of a map |
+| maps.Values(myMap) | Get the values of a map |
+| maps.Equal(myMap1, myMap2) | Check if two maps are equal |
 
 ### To check visited elements
 
@@ -226,17 +284,6 @@ func abs(x int) int {
     }
     return x
 }
-```
-
-
-### Convertion string - int 
-
-```go
-import "strconv"
-strconv.Atoi("123")       // string -> int
-strconv.Itoa(123)         // int -> string
-strconv.ParseInt("123", 10, 64) // string -> int64
-strconv.ParseFloat("3.14", 64)  // string -> float64
 ```
 
 ### Variables
