@@ -3,6 +3,7 @@
 
 - [FILE LECTURE](#file-lecture)
   - [ReadFile](#readfile)
+  - [Read the first line then go back to the beginning of the file](#read-the-first-line-then-go-back-to-the-beginning-of-the-file)
   - [bufio.Scanner : Read file line by line](#bufioscanner--read-file-line-by-line)
 - [CONVERTIONS](#convertions)
   - [String - int](#string---int)
@@ -11,8 +12,10 @@
   - [Float - String](#float---string)
 - [TYPES](#types)
   - [Slices = Dynamic arrays](#slices--dynamic-arrays)
+    - [Build a slice of map of string to int](#build-a-slice-of-map-of-string-to-int)
   - [Grid = \[\]string or \[\]\[\]rune](#grid--string-or-rune)
   - [Maps = Hash tables](#maps--hash-tables)
+    - [Get the key of the maximum value in a map](#get-the-key-of-the-maximum-value-in-a-map)
     - [To check visited elements](#to-check-visited-elements)
   - [Strings](#strings)
   - [Struct](#struct)
@@ -53,6 +56,18 @@ func main() {
     input := string(data)
 
     fmt.Println(input)
+}
+```
+
+## Read the first line then go back to the beginning of the file
+
+```go
+reader := bufio.NewReader(file)
+firstLine, _ := reader.ReadString('\n')
+lineSize := len(strings.TrimSpace(firstLine))
+_, err := file.Seek(0, 0)
+if err != nil {
+    panic(err)
 }
 ```
 
@@ -171,6 +186,16 @@ fmt.Println(numbers[1:3]) // Slice from index 1 to 3 (not included)
 | append(slice1, slice2...) | Append a slice to another slice |
 | slices.Index(slice, value) | Get the index of a value in a slice |
 
+### Build a slice of map of string to int
+
+```go
+length := 8
+mySlice := make([]map[string]int, length)
+for i := range mySlice {
+    mySlice[i] = make(map[string]int)
+}
+```
+
 ## Grid = []string or [][]rune
 
 ```go
@@ -224,6 +249,26 @@ fmt.Println(myMap["two"]) // 3
 | maps.Keys(myMap) | Get the keys of a map |
 | maps.Values(myMap) | Get the values of a map |
 | maps.Equal(myMap1, myMap2) | Check if two maps are equal |
+
+### Get the key of the maximum value in a map
+
+```go
+func getKeyOfMaxValue(m map[string]int) (string, int) {
+	var maxKey string
+	var maxValue int
+	found := false
+
+	for key, value := range m {
+		if !found || value > maxValue {
+			maxKey = key
+			maxValue = value
+			found = true
+		}
+	}
+
+	return maxKey, maxValue
+}
+```
 
 ### To check visited elements
 
