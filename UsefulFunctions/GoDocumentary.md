@@ -7,6 +7,8 @@
 - [CONVERTIONS](#convertions)
   - [String - int](#string---int)
   - [ASCII (int) - Letter](#ascii-int---letter)
+  - [Bool - String](#bool---string)
+  - [Float - String](#float---string)
 - [TYPES](#types)
   - [Slices = Dynamic arrays](#slices--dynamic-arrays)
   - [Grid = \[\]string or \[\]\[\]rune](#grid--string-or-rune)
@@ -25,6 +27,7 @@
   - [If else](#if-else)
   - [For loop](#for-loop)
   - [Functions](#functions)
+  - [Print](#print)
 
 # FILE LECTURE
 
@@ -124,7 +127,7 @@ newLetter := string(rune(ascii)) // int -> rune -> string
 
 ```
 
-## Bool - String
+## Bool - String
 
 ```go
 value := true
@@ -132,7 +135,7 @@ text := strconv.FormatBool(value) // bool -> string
 value, err := strconv.ParseBool(text) // string -> bool
 ```
 
-## Float - String
+## Float - String
 
 ```go
 value := 3.14
@@ -493,7 +496,7 @@ if err != nil {
 fmt.Println(result) // 5
 ```
 
-## Print
+## Print
 
 ```go
 import fmt
