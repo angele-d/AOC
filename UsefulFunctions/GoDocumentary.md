@@ -1,30 +1,34 @@
 
 <h1>Go Documentation</h1>
 
-- [File lecture](#file-lecture)
+- [FILE LECTURE](#file-lecture)
   - [ReadFile](#readfile)
   - [bufio.Scanner : Read file line by line](#bufioscanner--read-file-line-by-line)
-- [Convertions](#convertions)
+- [CONVERTIONS](#convertions)
+  - [String - int](#string---int)
   - [ASCII (int) - Letter](#ascii-int---letter)
-- [Slices = Dynamic arrays](#slices--dynamic-arrays)
-- [Grid = \[\]string or \[\]\[\]rune](#grid--string-or-rune)
-- [Maps = Hash tables](#maps--hash-tables)
-  - [To check visited elements](#to-check-visited-elements)
-- [Strings](#strings)
-- [math](#math)
-- [Basic things in Go](#basic-things-in-go)
+- [TYPES](#types)
+  - [Slices = Dynamic arrays](#slices--dynamic-arrays)
+  - [Grid = \[\]string or \[\]\[\]rune](#grid--string-or-rune)
+  - [Maps = Hash tables](#maps--hash-tables)
+    - [To check visited elements](#to-check-visited-elements)
+  - [Strings](#strings)
+  - [Struct](#struct)
+    - [Point](#point)
+      - [Directions](#directions)
+- [MODULES](#modules)
+  - [math](#math)
+  - [sort](#sort)
+- [BASIC THINGS](#basic-things)
   - [Manhattan distance](#manhattan-distance)
   - [Variables](#variables)
   - [If else](#if-else)
   - [For loop](#for-loop)
   - [Functions](#functions)
-  - [Struct](#struct)
-    - [Point](#point)
-      - [Directions](#directions)
 
-## File lecture
+# FILE LECTURE
 
-### ReadFile
+## ReadFile
 
 ```go
 package main
@@ -46,7 +50,7 @@ func main() {
 }
 ```
 
-### bufio.Scanner : Read file line by line
+## bufio.Scanner : Read file line by line
 
 ```go
 package main
@@ -79,9 +83,9 @@ func main() {
 }
 ```
 
-## Convertions
+# CONVERTIONS
 
-### String - int 
+## String - int 
 
 ```go
 import "strconv"
@@ -91,7 +95,7 @@ strconv.ParseInt("123", 10, 64) // string -> int64
 strconv.ParseFloat("3.14", 64)  // string -> float64
 ```
 
-### ASCII (int) - Letter
+## ASCII (int) - Letter
 
 - Lowercase letters : 'a' = 97, 'b' = 98, ..., 'z' = 122
 - Uppercase letters : 'A' = 65, 'B' = 66, ..., 'Z' = 90
@@ -119,6 +123,25 @@ ascii = (ascii-'a'+x)%26 + 'a' // Move the letter by x positions
 newLetter := string(rune(ascii)) // int -> rune -> string
 
 ```
+
+## Bool - String
+
+```go
+value := true
+text := strconv.FormatBool(value) // bool -> string
+value, err := strconv.ParseBool(text) // string -> bool
+```
+
+## Float - String
+
+```go
+value := 3.14
+text := strconv.FormatFloat(value, 64) // float64 -> string
+value, err := strconv.ParseFloat(text, 64) // string -> float64
+```
+
+---
+# TYPES
 
 ## Slices = Dynamic arrays
 
@@ -235,6 +258,63 @@ numbers := strings.Split(text, ",")
 fmt.Println(numbers) // [12 34 56]
 ```
 
+## Struct
+
+### Point
+
+```go
+type Point struct {
+    X int
+    Y int
+}
+
+func main() {
+    p := Point{X: 1, Y: 2}
+    fmt.Println(p) // {1 2}
+    fmt.Println(p.X) // 1
+}
+```
+
+#### Directions
+
+```go
+directions := []Point{
+    {X: 0, Y: -1}, // Up
+    {X: 0, Y: 1},  // Down
+    {X: -1, Y: 0}, // Left
+    {X: 1, Y: 0},  // Right
+}
+
+current := Point{X: 2, Y: 2}
+
+for _, dir := range directions {
+    next := Point{
+        X: current.X + dir.X,
+        Y: current.Y + dir.Y,
+    }
+
+    fmt.Println(next)
+}
+```
+
+
+
+# MODULES
+
+## strconv
+
+A lot of those methods are used in the "CONVERTIONS" section.
+
+```go
+strconv.ParseInt("123", 10, 64) // string -> int64
+strconv.ParseInt("1010", 2, 64) // string -> int64 (binary)
+strconv.ParseInt("FF", 16, 64) // string -> int64 (hexadecimal)
+strconv.ParseFloat("3.14", 64) // string -> float64
+
+strconv.Itoa(123) // int -> string "123"
+strconv.Atoi("123") // string -> int 123
+```
+
 ## math
 
 ```go
@@ -249,11 +329,51 @@ math.Floor(3.8) // Round down = 3
 math.Ceil(3.2) // Round up = 4
 ```
 
+## sort
+
+```go
+import "sort"
+
+// DESC Sort a slice according to the values in a map
+sort.Slice(keys, func(i, j int) bool {
+    return scores[keys[i]] > scores[keys[j]]
+})
+```
+
+```go
+scores := map[string]int{
+    "Alice": 12,
+    "Bob":   25,
+    "Claire": 18,
+}
+
+keys := make([]string, 0, len(scores))
+for key := range scores {
+    keys = append(keys, key)
+}
+
+sort.Slice(keys, func(i, j int) bool {
+    return scores[keys[i]] > scores[keys[j]]
+})
+```
+
+| Function | Usage |
+| ---------|-------|
+| sort.Ints(slice) | Sort a slice of int |
+| sorts.Strings(slice) | Sort a slice of string |
+| sort.Float64s(slice) | Sort a slice of float64 |
+| sort.Reverse(sort.Ints(slice)) | Sort a slice of int in reverse order |
+| sort.Slice(slice, func(i, j int) bool { return slice[i] < slice[j] }) | Sort a slice of any type with a custom comparison function |
+| sort.SliceStable(slice, func(i, j int) bool { return slice[i] < slice[j] }) | Sort a slice of any type with a custom comparison function and keep the order of equal elements |
+| sort.SearchInts(slice, value) | Search for a value in a sorted slice of int |
+| sort.SearchStrings(slice, value) | Search for a value in a sorted slice of string |
+| sort.Search(n int, func(i int) bool { return slice[i] >= value }) | Search for a value in a sorted slice of any type with a custom comparison function |
+
 ---
 
-## Basic things in Go
+# BASIC THINGS
 
-### Manhattan distance
+## Manhattan distance
 
 ```go
 func manhattanDistance(x1, y1, x2, y2 int) int {
@@ -286,7 +406,7 @@ func abs(x int) int {
 }
 ```
 
-### Variables
+## Variables
 
 ```go
 var name = "Hello, World!"
@@ -294,7 +414,7 @@ var name = "Hello, World!"
 name2 := "Hello, World!"
 ```
 
-### If else
+## If else
 
 ```go
 if number > 10 {
@@ -312,7 +432,7 @@ if value := 42; value > 10 {
 }
 ```
 
-### For loop
+## For loop
 
 ```go
 for i := 0; i < 10; i++ {
@@ -343,7 +463,7 @@ for {
 }
 ```
 
-### Functions
+## Functions
 
 ```go
 func add(a int, b int) int {
@@ -373,42 +493,19 @@ if err != nil {
 fmt.Println(result) // 5
 ```
 
-### Struct
-
-#### Point
+## Print
 
 ```go
-type Point struct {
-    X int
-    Y int
-}
-
-func main() {
-    p := Point{X: 1, Y: 2}
-    fmt.Println(p) // {1 2}
-    fmt.Println(p.X) // 1
-}
+import fmt
+fmt.Println("Hello, World!") // Print with a new line
+fmt.Printf("Hello, %s!\n", name) // Print with formatting
 ```
 
-##### Directions
-
-```go
-directions := []Point{
-    {X: 0, Y: -1}, // Up
-    {X: 0, Y: 1},  // Down
-    {X: -1, Y: 0}, // Left
-    {X: 1, Y: 0},  // Right
-}
-
-current := Point{X: 2, Y: 2}
-
-for _, dir := range directions {
-    next := Point{
-        X: current.X + dir.X,
-        Y: current.Y + dir.Y,
-    }
-
-    fmt.Println(next)
-}
-```
-
+Formatting table:
+| Format | Description |
+|--------|-------------|
+| %d | Integer |
+| %f | Float |
+| %s | String |
+| %q | Quoted string |
+| %c | Character |
