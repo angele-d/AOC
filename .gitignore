@@ -1,4 +1,7 @@
 venv
 2025/running
 .vscode
+
+# Ignore all example / data files
+*_data
 *_example
