@@ -33,6 +33,7 @@
   - [Print](#print)
 - [SPECIFICS](#specifics)
   - [Manhattan distance](#manhattan-distance)
+  - [is Palindrome](#is-palindrome)
   - [MD5 hash](#md5-hash)
 
 # FILE LECTURE
@@ -580,6 +581,19 @@ func abs(x int) int {
         return -x
     }
     return x
+}
+```
+
+## is Palindrome
+
+```go
+func isPalindrome(s string) bool {
+    for i := 0; i < len(s)/2; i++ {
+        if s[i] != s[len(s)-1-i] {
+            return false
+        }
+    }
+    return true
 }
 ```
 
