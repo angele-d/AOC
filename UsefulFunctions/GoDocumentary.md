@@ -2,9 +2,9 @@
 <h1>Go Documentation</h1>
 
 - [FILE LECTURE](#file-lecture)
-  - [ReadFile](#readfile)
+  - [1-line file - ReadFile](#1-line-file---readfile)
+  - [Multiple-line file - bufio.Scanner : Read file line by line](#multiple-line-file---bufioscanner--read-file-line-by-line)
   - [Read the first line then go back to the beginning of the file](#read-the-first-line-then-go-back-to-the-beginning-of-the-file)
-  - [bufio.Scanner : Read file line by line](#bufioscanner--read-file-line-by-line)
 - [CONVERTIONS](#convertions)
   - [String - int](#string---int)
   - [ASCII (int) - Letter](#ascii-int---letter)
@@ -38,25 +38,90 @@
 
 # FILE LECTURE
 
-## ReadFile
+## 1-line file - ReadFile
 
 ```go
 package main
 
 import (
-    "fmt"
-    "os"
+	"fmt"
+	"os"
 )
 
+func Part1(data []byte) {
+	dataStr := string(data)
+
+	fmt.Println(dataStr)
+}
+
+func Part2(data []byte) {
+	dataStr := string(data)
+
+	fmt.Println(dataStr)
+}
+
 func main() {
-    data, err := os.ReadFile("datas/day01.txt")
-    if err != nil {
-        panic(err)
-    }
+	data, _ := os.ReadFile(os.Args[1])
 
-    input := string(data)
+	Part1(data)
+	Part2(data)
 
-    fmt.Println(input)
+}
+```
+
+## Multiple-line file - bufio.Scanner : Read file line by line
+
+```go
+package main
+
+import (
+	"bufio"
+	"fmt"
+	"os"
+)
+
+func Part1(file *os.File) {
+
+	scanner := bufio.NewScanner(file)
+	for scanner.Scan() {
+		line := scanner.Text()
+		fmt.Println(line)
+	}
+	if err := scanner.Err(); err != nil {
+		panic(err)
+	}
+
+}
+
+func Part2(file *os.File) {
+	scanner := bufio.NewScanner(file)
+	for scanner.Scan() {
+		line := scanner.Text()
+		fmt.Println(line)
+	}
+	if err := scanner.Err(); err != nil {
+		panic(err)
+	}
+
+}
+
+func main() {
+	file, err := os.Open(os.Args[1])
+	if err != nil {
+		panic(err)
+	}
+	defer file.Close()
+
+	Part1(file)
+
+	filepart2, err := os.Open(os.Args[1])
+	if err != nil {
+		panic(err)
+	}
+	defer filepart2.Close()
+
+	Part2(filepart2)
+
 }
 ```
 
@@ -72,38 +137,6 @@ if err != nil {
 }
 ```
 
-## bufio.Scanner : Read file line by line
-
-```go
-package main
-
-import (
-    "bufio"
-    "fmt"
-    "os"
-)
-
-func main() {
-    file, err := os.Open("datas/day01.txt")
-
-    if err != nil {
-        panic(err)
-    }
-
-    defer file.Close()
-
-    scanner := bufio.NewScanner(file)
-
-    for scanner.Scan() {
-        line := scanner.Text()
-        fmt.Println(line)
-    }
-
-    if err := scanner.Err(); err != nil {
-        panic(err)
-    }
-}
-```
 
 # CONVERTIONS
 
