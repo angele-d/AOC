@@ -1,48 +1,122 @@
-<h1> Advent of Code Solutions </h1>
+<h1> Advent of Code – My Solutions </h1>
 
-This repository contains my solutions for Advent of Code challenges. Each folder corresponds to a specific year of the event.
+<p align="center">
+  <img src="https://img.shields.io/badge/Advent_of_Code-Programming%20Challenges-5A3D8A?style=for-the-badge&logo=adventofcode&logoColor=white" alt="Advent of Code"/>
+  <br><br>
+  <img src="https://img.shields.io/badge/C++-Solutions-00599C?style=flat&logo=cplusplus&logoColor=white" alt="C++"/>
+  <img src="https://img.shields.io/badge/Python-Solutions-3776AB?style=flat&logo=python&logoColor=white" alt="Python"/>
+  <img src="https://img.shields.io/badge/Go-Solutions-00ADD8?style=flat&logo=go&logoColor=white" alt="Go"/>
+</p>
 
-<h2> Summary </h2>
+<p align="center">
+  My solutions to <a href="https://adventofcode.com/">Advent of Code</a> challenges, written in different programming languages.
+  <br>
+  A collection of algorithms, problem-solving approaches and coding experiments, organized by year.
+</p>
 
-- [Structure](#structure)
-- [Programming languages](#programming-languages)
+---
+
+<h2> Table of Contents </h2>
+
+- [Progress Overview](#progress-overview)
+- [Repository Structure](#repository-structure)
+  - [Solution Files](#solution-files)
 - [How to Use](#how-to-use)
+  - [Clone the repository](#clone-the-repository)
+  - [Navigate to the desired year](#navigate-to-the-desired-year)
+  - [Find the solution](#find-the-solution)
+  - [Run the solution](#run-the-solution)
 - [Contributing](#contributing)
 
 ---
-## Structure
 
-Each directory is organized by year.
-  
-For each year, you will find:
-- **Days completed**, in the `<year>_day<nb>` or `<year>_day<nb>part<nb>` form, with the extension depending on the programming language used.
-- **`datas/` folder:** All data from each days. There are:
-  - Examples I used to test my code : `<year>_day<nb>_exemple` and optionally the example number
-  - Data files to complete the day : `<year>_day_<nb>_data`
+## Progress Overview
+
+Here is an overview of my Advent of Code progress for each year.
+
+Each day awards up to 2 stars, for a total of 50 stars per year.
+
+Since 2025, 12 days are available, for a total of 24 stars.
+
+I use different programming languages depending on the year and the challenge.
+
+| Year | Language(s) | Days Completed | Stars |
+|:---:|:---:|:---:|:---:|
+| **2015** | ![C++](https://img.shields.io/badge/C++-00599C?style=flat&logo=cplusplus&logoColor=white) | <img src="https://img.shields.io/badge/Days-5%2F25-blue?style=flat"/> |  <img src="https://img.shields.io/badge/Stars-9%2F50-yellow?style=flat"/> |
+| **2016** | ![Go](https://img.shields.io/badge/Go-00ADD8?style=flat&logo=go&logoColor=white) | <img src="https://img.shields.io/badge/Days-7%2F25-blue?style=flat"/> |  <img src="https://img.shields.io/badge/Stars-14%2F50-yellow?style=flat"/> |
+| **2023** | ![Python](https://img.shields.io/badge/Python-3776AB?style=flat&logo=python&logoColor=white) ![C++](https://img.shields.io/badge/C++-00599C?style=flat&logo=cplusplus&logoColor=white) | <img src="https://img.shields.io/badge/Days-5%2F25-blue?style=flat"/> |  <img src="https://img.shields.io/badge/Stars-10%2F50-yellow?style=flat"/> | 
+| **2024** | ![Python](https://img.shields.io/badge/Python-3776AB?style=flat&logo=python&logoColor=white) | <img src="https://img.shields.io/badge/Days-25%2F25-blue?style=flat"/> |  <img src="https://img.shields.io/badge/Stars-50%2F50-yellow?style=flat"/> |
+| **2025** | ![C++](https://img.shields.io/badge/C++-00599C?style=flat&logo=cplusplus&logoColor=white) ![Python](https://img.shields.io/badge/Python-3776AB?style=flat&logo=python&logoColor=white) | <img src="https://img.shields.io/badge/Days-12%2F12-blue?style=flat"/> |  <img src="https://img.shields.io/badge/Stars-24%2F24-yellow?style=flat"/> |
+
 
 ---
-## Programming languages
 
-| 2015 | 2023 | 2024 | 2025 |
-| --- | --- | --- | --- |
-| C++ | Python <br> C++ | Python | C++ <br> Python for day10part2 |
+## Repository Structure
+
+The repository is organized into directories, each corresponding to a year of Advent of Code.
+
+Each year directory contains the solutions for the completed days.
+
+### Solution Files
+
+Solution files follow one of these naming conventions:
+
+- `<year>_day<nb>` – Solution for a given day.
+- `<year>_day<nb>part<nb>` – Solution for a specific part of a day.
+
+File extensions depend on the programming language used (`.cpp`, `.py`, etc.).
 
 ---
+
 ## How to Use
-1. Clone the repository:
-    - with HTTPS: 
-        ```bash
-        git clone https://github.com/angele-d/AOC.git
-        ```
-    - with your SSH key:
-        ```bash
-        git clone git@github.com:angele-d/AOC.git
-        ```
-2. Navigate to the desired year folder.
-3. Find the file corresponding to your day of interest (`<year>_day<nb>*`)
-4. Run the solution according to the language instructions.
+
+### Clone the repository
+
+Using HTTPS:
+
+```bash
+git clone https://github.com/angele-d/AOC.git
+```
+
+Or using SSH:
+
+```bash
+git clone git@github.com:angele-d/AOC.git
+```
+
+### Navigate to the desired year
+
+```bash
+cd AOC/2024
+```
+
+Replace `2024` with the year you want to explore.
+
+### Find the solution
+
+Browse the directory and locate the file corresponding to the desired day:
+
+```text
+<year>_day<nb>*
+```
+
+### Run the solution
+
+Execute the file according to the programming language used.
 
 ---
-## Contributing
-Feel free to fork the repository and submit pull requests for improvements or additional solutions.
 
+## Contributing
+
+These solutions are part of my personal Advent of Code journey.
+
+Feel free to fork this repository, explore the solutions, or submit pull requests with suggestions and improvements.
+
+---
+
+<p align="center">
+  ⭐ <i>Happy coding!</i> ⭐
+  <br><br>
+  <a href="https://adventofcode.com/">Advent of Code</a> ·
+  <a href="https://github.com/angele-d">My GitHub Profile</a>
+</p>
