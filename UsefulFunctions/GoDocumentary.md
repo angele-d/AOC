@@ -24,6 +24,7 @@
 - [MODULES](#modules)
   - [math](#math)
   - [sort](#sort)
+  - [hex](#hex)
 - [BASIC THINGS](#basic-things)
   - [Variables](#variables)
   - [If else](#if-else)
@@ -55,9 +56,7 @@ func Part1(data []byte) {
 }
 
 func Part2(data []byte) {
-	dataStr := string(data)
-
-	fmt.Println(dataStr)
+	
 }
 
 func main() {
@@ -94,14 +93,6 @@ func Part1(file *os.File) {
 }
 
 func Part2(file *os.File) {
-	scanner := bufio.NewScanner(file)
-	for scanner.Scan() {
-		line := scanner.Text()
-		fmt.Println(line)
-	}
-	if err := scanner.Err(); err != nil {
-		panic(err)
-	}
 
 }
 
@@ -454,7 +445,7 @@ sort.Slice(keys, func(i, j int) bool {
 | sort.SearchStrings(slice, value) | Search for a value in a sorted slice of string |
 | sort.Search(n int, func(i int) bool { return slice[i] >= value }) | Search for a value in a sorted slice of any type with a custom comparison function |
 
-## hex
+## hex
 
 | Function | Usage |
 | ---------|-------|
