@@ -23,6 +23,7 @@
       - [Directions](#directions)
 - [MODULES](#modules)
   - [math](#math)
+  - [regex](#regex)
   - [sort](#sort)
   - [hex](#hex)
 - [BASIC THINGS](#basic-things)
@@ -47,10 +48,11 @@ package main
 import (
 	"fmt"
 	"os"
+    "strings"
 )
 
 func Part1(data []byte) {
-	dataStr := string(data)
+	dataStr := strings.TrimSpace(string(data))
 
 	fmt.Println(dataStr)
 }
@@ -404,6 +406,75 @@ math.Pow(2.0, 3.0) // Power
 math.Floor(3.8) // Round down = 3
 math.Ceil(3.2) // Round up = 4
 ```
+
+## regex
+
+```go
+import "regexp"
+
+re := regexp.MustCompile(`[0-9]+`)
+result := re.FindAllString("abc123def456", -1)
+fmt.Println(result) // [123 456]
+results = re.FindString("abc123def456")
+fmt.Println(results) // 123
+
+// Then find the index of the match
+index := re.FindStringIndex("abc123def456")
+fmt.Println(index) // [3 6] (start and end index of the match)
+indexes := re.FindAllStringIndex("abc123def456", -1)
+fmt.Println(indexes) // [[3 6] [9 12]] (start and end index of all matches)
+```
+
+```go
+input := "x=12, y=45, z=78"
+re := regexp.MustCompile(`-?[0-9]+`)
+numbers := re.FindAllString(input, -1)
+fmt.Println(numbers)
+// [12 -45 78]
+
+input := "x=12, y=45"
+re := regexp.MustCompile(`x=([0-9]+), y=([0-9]+)`)
+matches := re.FindStringSubmatch(input)
+if matches != nil {
+    fmt.Println(matches[1]) // 12
+    fmt.Println(matches[2]) // 45
+}
+```
+
+| Function | Usage |
+|----------|-------|
+| regexp.MustCompile(pattern) | Compile a regular expression and panic if it fails |
+| regexp.Compile(pattern) | Compile a regular expression and return an error if it fails |
+| regexp.FindString(s) | Find the first match of a regular expression in a string |
+| regexp.FindStringIndex(s) | Find the index of the first match of a regular expression in a string |
+| regexp.FindAllString(s, -1) | Find all matches of a regular expression in a string |
+| regexp.FindAllStringIndex(s, -1) | Find the indexes of all matches of a regular expression in a string |
+| regexp.FindStringSubmatch(s) | Find the first match of a regular expression in a string and return the submatches |
+| regexp.FindAllStringSubmatch(s, -1) | Find all matches of a regular expression in a string and return the submatches |
+| regexp.ReplaceAllString(s, repl) | Replace all matches of a regular expression in a string |
+| regexp.Split(s, -1) | Split a string by a regular expression |
+| regexp.Match(pattern, b) | Check if a byte slice matches a pattern |
+| regexp.MatchString(pattern, s) | Check if a string matches a pattern |
+
+| regex | meaning | example |
+|-------|---------|---------|
+| `.` | Any character | `a.c` matches `abc`, `a1c`, `a-c`, etc. |
+| `[0-9]` | A digit | `7` matches `7` |
+| `[a-z]` | A lowercase letter | `g` matches `g` |
+| `[A-Z]` | An uppercase letter | `G` matches `G` |
+| `[a-zA-Z]` | A letter | `g`, `G` matches `g`, `G` |
+| `\d` | A digit | `5` matches `5` |
+| `\w` | A letter, digit, or underscore | `abc_12` matches `abc_12` |
+| `\s` | A whitespace character | space, tab |
+| `+` | One or more times | `a+` matches `a`, `aa`, `aaa`, etc. |
+| `*` | Zero or more times | `a*` matches ``, `a`, `aa`, `aaa`, etc. |
+| `?` | Zero or one time | | `a?` matches ``, `a` |
+| `{n}` | Exactly n times | `[0-9]{3}` matches `123`, `456`, etc. |
+| `{n,m}` | Between n and m times | `[0-9]{2,4}` matches `12`, `123`, `1234`, etc. |
+| `^` | Start of string | `^abc` matches `abc` at the start of a string |
+| `$` | End of string | `abc$` matches `abc` at the end of a string |
+| `\|` | Logical OR | `chat\|chien` matches `chat` or `chien` |
+
 
 ## sort
 
