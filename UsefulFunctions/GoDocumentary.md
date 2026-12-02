@@ -13,6 +13,7 @@
 - [TYPES](#types)
   - [Slices = Dynamic arrays](#slices--dynamic-arrays)
     - [Build a slice of map of string to int](#build-a-slice-of-map-of-string-to-int)
+    - [Calculate occurences of each character in a string (When you don't want to find the max occurence)](#calculate-occurences-of-each-character-in-a-string-when-you-dont-want-to-find-the-max-occurence)
   - [Grid = \[\]string or \[\]\[\]rune](#grid--string-or-rune)
   - [Maps = Hash tables](#maps--hash-tables)
     - [Get the key of the maximum value in a map](#get-the-key-of-the-maximum-value-in-a-map)
@@ -21,6 +22,9 @@
   - [Struct](#struct)
     - [Point](#point)
       - [Directions](#directions)
+    - [LinkedList](#linkedlist)
+    - [DoublyLinkedList](#doublylinkedlist)
+      - [Circular DoublyLinkedList](#circular-doublylinkedlist)
 - [MODULES](#modules)
   - [math](#math)
   - [regex](#regex)
@@ -33,10 +37,12 @@
   - [While](#while)
   - [Functions](#functions)
   - [Print](#print)
+  - [Circular indexing: Keeping a calcul between 0 and n-1](#circular-indexing-keeping-a-calcul-between-0-and-n-1)
 - [SPECIFICS](#specifics)
   - [Manhattan distance](#manhattan-distance)
-  - [is Palindrome](#is-palindrome)
+  - [isPalindrome(s string) bool](#ispalindromes-string-bool)
   - [MD5 hash](#md5-hash)
+  - [abs(x int)](#absx-int)
 
 # FILE LECTURE
 
@@ -223,6 +229,26 @@ for i := range mySlice {
 }
 ```
 
+### Calculate occurences of each character in a string (When you don't want to find the max occurence)
+
+*NB: If you want to find max occurences only, use a map*
+
+Data slice : `waypoints`  
+Occurences slice : `occurences` (same length as waypoints)
+
+String to analyze : `dataStr` (from a file for example)
+
+```go
+dataStr := strings.TrimSpace(string(data))
+
+waypoints := []string{"r", "o", "y", "g", "b", "v"}
+occurences := [6]int{}
+for _, letter := range dataStr {
+    index := slices.Index(waypoints, string(letter))
+    occurences[index]++
+}
+```
+
 ## Grid = []string or [][]rune
 
 ```go
@@ -375,7 +401,255 @@ for _, dir := range directions {
 }
 ```
 
+### LinkedList
 
+```go
+type Node struct {
+    Value int
+    Next  *Node
+}
+type LinkedList struct {
+    Head *Node
+}
+
+func (list *LinkedList) Append(value int) {
+    newNode := &Node{Value: value} // & = create a pointer to the new node
+    if list.Head == nil {
+        list.Head = newNode
+        return
+    }
+    current := list.Head
+    // Go to the end of the list
+    for current.Next != nil {
+        current = current.Next
+    }
+    current.Next = newNode
+}
+
+func (list *LinkedList) Contains(value int) bool {
+    current := list.Head
+    for current != nil {
+        if current.Value == value {
+            return true
+        }
+        current = current.Next
+    }
+    return false
+}
+
+func (list *LinkedList) Print() {
+    current := list.Head
+    for current != nil {
+        fmt.Println(current.Value)
+        current = current.Next
+    }
+}
+
+func main() {
+    list := LinkedList{}
+
+    list.Append(10)
+    list.Append(20)
+    list.Append(30)
+
+    fmt.Println(list.Contains(20)) // true
+    fmt.Println(list.Contains(40)) // false
+
+    list.Print()
+}
+```
+
+### DoublyLinkedList
+
+```go
+type DoublyNode struct {
+    Value int
+    Next  *DoublyNode
+    Prev  *DoublyNode
+}
+type DoublyLinkedList struct {
+    Head *DoublyNode
+    Tail *DoublyNode
+}
+
+// Append a new node to the end of the list
+func (list *DoublyLinkedList) Append(value int) {
+    newNode := &DoublyNode{Value: value}
+    if list.Head == nil {
+        list.Head = newNode
+        list.Tail = newNode
+        return
+    }
+    newNode.Prev = list.Tail
+    list.Tail.Next = newNode
+    list.Tail = newNode
+}
+
+// Append a new node to the beginning of the list
+func (list *DoublyLinkedList) Prepend(value int) {
+    newNode := &DoublyNode{Value: value}
+    if list.Head == nil {
+        list.Head = newNode
+        list.Tail = newNode
+        return
+    }
+    newNode.Next = list.Head
+    list.Head.Prev = newNode
+    list.Head = newNode
+}
+
+func (list *DoublyLinkedList) Contains(value int) bool {
+    current := list.Head
+    for current != nil {
+        if current.Value == value {
+            return true
+        }
+        current = current.Next
+    }
+    return false
+}
+
+func (list *DoublyLinkedList) PrintForward() {
+    current := list.Head
+    for current != nil {
+        fmt.Println(current.Value)
+        current = current.Next
+    }
+}
+func (list *DoublyLinkedList) PrintBackward() {
+    current := list.Tail
+
+    for current != nil {
+        fmt.Println(current.Value)
+        current = current.Prev
+    }
+}
+```
+
+```go
+func main() {
+    list := DoublyLinkedList{}
+
+    list.Append(10)
+    list.Append(20)
+    list.Append(30)
+
+    list.PrintForward()
+    list.PrintBackward()
+}
+```
+
+#### Circular DoublyLinkedList
+
+Same as DoublyLinkedList but the last node points to the first node and the first node points to the last node.
+
+```go
+type DoublyNode struct {
+    Value int
+    Next  *DoublyNode
+    Prev  *DoublyNode
+}
+type DoublyLinkedList struct {
+    Head *DoublyNode
+    Tail *DoublyNode
+}
+
+
+// Append a new node to the end of the list
+func (list *DoublyLinkedList) Append(value int) {
+    newNode := &DoublyNode{Value: value}
+
+    if list.Head == nil {
+        list.Head = newNode
+        list.Tail = newNode
+
+        newNode.Next = newNode
+        newNode.Prev = newNode
+
+        return
+    }
+
+    newNode.Prev = list.Tail
+    newNode.Next = list.Head
+
+    list.Tail.Next = newNode
+    list.Head.Prev = newNode
+
+    list.Tail = newNode
+}
+
+// Append a new node to the beginning of the list
+func (list *DoublyLinkedList) Prepend(value int) {
+    newNode := &DoublyNode{Value: value}
+
+    if list.Head == nil {
+        list.Head = newNode
+        list.Tail = newNode
+
+        newNode.Next = newNode
+        newNode.Prev = newNode
+
+        return
+    }
+
+    newNode.Next = list.Head
+    newNode.Prev = list.Tail
+
+    list.Head.Prev = newNode
+    list.Tail.Next = newNode
+
+    list.Head = newNode
+}
+
+func (list *DoublyLinkedList) PrintForward() {
+    if list.Head == nil {
+        return
+    }
+    current := list.Head
+    for {
+        fmt.Println(current.Value)
+        current = current.Next
+        if current == list.Head {
+            break
+        }
+    }
+}
+func (list *DoublyLinkedList) PrintBackward() {
+    if list.Tail == nil {
+        return
+    }
+    current := list.Tail
+    for {
+        fmt.Println(current.Value)
+        current = current.Prev
+        if current == list.Tail {
+            break
+        }
+    }
+}
+```
+
+```go
+func main() {
+    list := DoublyLinkedList{}
+
+    list.Append(10)
+    list.Append(20)
+    list.Append(30)
+
+    list.PrintForward()
+    list.PrintBackward()
+}
+```
+
+**Advantages compared to DoublyLinkedList:**
+- You go back to the beginning of the list when you reach the end of the list (and vice versa)
+- Move forward: `current = current.Next`
+- Move backward: `current = current.Prev`
+
+**Limitations:**
+- You can't know if you have reached the end of the list (or the beginning) without keeping a reference to the head (or tail) of the list.  
+- You can't know if the list is empty without keeping a reference to the head (or tail) of the list.
 
 # MODULES
 
@@ -439,6 +713,12 @@ if matches != nil {
     fmt.Println(matches[1]) // 12
     fmt.Println(matches[2]) // 45
 }
+```
+
+```go
+re := regexp.MustCompile(`[,; ]+`)
+parts := re.Split("12,45;78 90", -1)
+fmt.Println(parts) // [12 45 78 90]
 ```
 
 | Function | Usage |
@@ -562,6 +842,10 @@ if value := 42; value > 10 {
 for i := 0; i < 10; i++ {
     fmt.Println(i)
 }
+//equivalent to:
+for i := range 10{
+    fmt.Println(i)
+}
 ```
 
 ```go
@@ -642,6 +926,24 @@ Formatting table:
 | %q | Quoted string |
 | %c | Character |
 
+## Circular indexing: Keeping a calcul between 0 and n-1
+
+If the `newIndex` must be between 0 and n-1 *(indexes of a slice of len n)*, the following code:  
+*considering n>0 and x in \[0,n]*
+
+```go
+if currentpos - x < 0{ 
+    newIndex = currentpos - x + n
+} else{
+    newIndex = currentpos - x
+}
+```
+can be simplified to:
+
+```go
+newIndex = (currentpos - x + n) % n
+```
+
 ---
 
 # SPECIFICS
@@ -679,7 +981,7 @@ func abs(x int) int {
 }
 ```
 
-## is Palindrome
+## isPalindrome(s string) bool
 
 ```go
 func isPalindrome(s string) bool {
@@ -703,3 +1005,14 @@ index := 0
 hash := md5.Sum([]byte(toHash))
 hashStr := hex.EncodeToString(hash[:])
 ```
+
+## abs(x int)
+
+```go
+func abs(a int) int {
+	if a < 0 {
+		return -a
+	}
+	return a
+}
+``
