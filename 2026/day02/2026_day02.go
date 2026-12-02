@@ -7,13 +7,6 @@ import (
 	"strings"
 )
 
-func abs(a int) int {
-	if a < 0 {
-		return -a
-	}
-	return a
-}
-
 func Part1(data []byte) {
 
 	waypoints := []string{"r", "o", "y", "g", "b", "v"}
@@ -26,16 +19,9 @@ func Part1(data []byte) {
 
 		if letterindex-currentpos == 0 {
 			dist += 6
-
 		} else {
-			if letterindex-currentpos < 0 {
-				dist += 6 + letterindex - currentpos
-			} else {
-				dist += abs(letterindex - currentpos)
-			}
-
+			dist += (letterindex - currentpos + 6) % 6
 		}
-
 		currentpos = letterindex
 	}
 
