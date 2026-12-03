@@ -4,23 +4,83 @@ import (
 	"bufio"
 	"fmt"
 	"os"
+	"strings"
 )
 
 func Part1(file *os.File) {
-
 	scanner := bufio.NewScanner(file)
+
+	grid := [][]rune{}
+
 	for scanner.Scan() {
 		line := scanner.Text()
-		fmt.Println(line)
+		strings.TrimSpace(line)
+		grid = append(grid, []rune(line))
 	}
 	if err := scanner.Err(); err != nil {
 		panic(err)
 	}
 
+	squares := 0
+
+	for x, line := range grid {
+		for y, char := range line {
+			if char == '#' {
+				i, j := x+1, y+1
+				for i < len(grid) && j < len(line) {
+					if grid[x][j] == '#' && grid[i][y] == '#' {
+						if grid[i][j] == '#' {
+							squares++
+						}
+					}
+					i++
+					j++
+				}
+			}
+		}
+	}
+
+	fmt.Println(squares)
+
 }
 
 func Part2(file *os.File) {
+	scanner := bufio.NewScanner(file)
 
+	grid := [][]rune{}
+
+	for scanner.Scan() {
+		line := scanner.Text()
+		strings.TrimSpace(line)
+		grid = append(grid, []rune(line))
+	}
+	if err := scanner.Err(); err != nil {
+		panic(err)
+	}
+
+	squares := 0
+
+	for x, line := range grid {
+		for y := range line {
+			rotating := 0
+			for x+rotating < len(grid) && y+rotating < len(line) {
+				if grid[x][y+rotating] == '#' {
+					i, j := x+1, y+1
+					for i < len(grid) && j < len(line) {
+						if grid[x+rotating][j] == '#' && i-rotating > x && grid[i-rotating][y] == '#' {
+							if grid[i][j-rotating] == '#' {
+								squares++
+							}
+						}
+						i++
+						j++
+					}
+				}
+				rotating++
+			}
+		}
+	}
+	fmt.Println(squares)
 }
 
 func main() {
