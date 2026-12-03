@@ -14,7 +14,8 @@
   - [Slices = Dynamic arrays](#slices--dynamic-arrays)
     - [Build a slice of map of string to int](#build-a-slice-of-map-of-string-to-int)
     - [Calculate occurences of each character in a string (When you don't want to find the max occurence)](#calculate-occurences-of-each-character-in-a-string-when-you-dont-want-to-find-the-max-occurence)
-  - [Grid = \[\]string or \[\]\[\]rune](#grid--string-or-rune)
+  - [Runes : Grid = \[\]string or \[\]\[\]rune](#runes--grid--string-or-rune)
+    - [Exploring a rune](#exploring-a-rune)
   - [Maps = Hash tables](#maps--hash-tables)
     - [Get the key of the maximum value in a map](#get-the-key-of-the-maximum-value-in-a-map)
     - [To check visited elements](#to-check-visited-elements)
@@ -92,6 +93,7 @@ func Part1(file *os.File) {
 	scanner := bufio.NewScanner(file)
 	for scanner.Scan() {
 		line := scanner.Text()
+        line = strings.TrimSpace(line)
 		fmt.Println(line)
 	}
 	if err := scanner.Err(); err != nil {
@@ -249,7 +251,7 @@ for _, letter := range dataStr {
 }
 ```
 
-## Grid = []string or [][]rune
+## Runes : Grid = []string or [][]rune
 
 ```go
 grid := []string{
@@ -268,14 +270,96 @@ for y, line := range grid {
 ```
 
 ```go
-grid := [][]rune{
-    []rune("...."),
-    []rune(".#.."),
-    []rune("..#."),
-    []rune("...."),
+grid := [][]rune{}
+
+scanner := bufio.NewScanner(file)
+for scanner.Scan() {
+    line := scanner.Text()
+    strings.TrimSpace(line)
+    grid = append(grid, []rune(line))
+}
+if err := scanner.Err(); err != nil {
+    panic(err)
 }
 
 grid[1][1] = 'X'
+```
+
+### Exploring a rune
+
+Find a square marked by `#` in a grid of `.` and `#` characters:
+```go
+squares := 0
+for x, line := range grid {
+    for y, char := range line {
+        if char == '#' {
+            i, j := x+1, y+1
+            for i < len(grid) && j < len(line) {
+                if grid[x][j] == '#' && grid[i][y] == '#' {
+                    if grid[i][j] == '#' {
+                        squares++
+                    }
+                }
+                i++
+                j++
+            }
+        }
+    }
+}
+```
+
+Find a rotated square marked by `#` in a grid of `.` and `#` characters:
+```go
+squares := 0
+for x, line := range grid {
+    for y := range line {
+        rotating := 0
+        for x+rotating < len(grid) && y+rotating < len(line) {
+            if grid[x][y+rotating] == '#' {
+                i, j := x+1, y+1
+                for i < len(grid) && j < len(line) {
+                    if grid[x+rotating][j] == '#' && i-rotating > x && grid[i-rotating][y] == '#' {
+                        if grid[i][j-rotating] == '#' {
+                            squares++
+                        }
+                    }
+                    i++
+                    j++
+                }
+            }
+            rotating++
+        }
+    }
+}
+```
+
+Find a rectangle marked by `#` in a grid of `.` and `#` characters:
+```go
+for x, line := range grid {
+    for y, char := range line {
+        if char == '#' {
+            i, j := x+1, y+1
+            // right #
+            for j < len(line) && grid[x][j] != '#' {
+                j++
+            }
+            if j < len(line) && grid[x][j] == '#' {
+                // down #
+                for i < len(grid) && grid[i][y] != '#' {
+                    i++
+                }
+                if i < len(line) && grid[i][y] == '#' {
+                    // bottom right #
+                    if grid[i][j] == '#' {
+                        squares++
+                    }
+                    i++
+                }
+                j++
+            }
+        }
+    }
+}
 ```
 
 ## Maps = Hash tables
@@ -1015,4 +1099,5 @@ func abs(a int) int {
 	}
 	return a
 }
-``
+```
+

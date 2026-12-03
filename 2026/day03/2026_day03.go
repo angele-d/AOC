@@ -14,7 +14,7 @@ func Part1(file *os.File) {
 
 	for scanner.Scan() {
 		line := scanner.Text()
-		strings.TrimSpace(line)
+		line = strings.TrimSpace(line)
 		grid = append(grid, []rune(line))
 	}
 	if err := scanner.Err(); err != nil {
