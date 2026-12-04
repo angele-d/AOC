@@ -15,6 +15,7 @@
     - [Build a slice of map of string to int](#build-a-slice-of-map-of-string-to-int)
     - [Calculate occurences of each character in a string (When you don't want to find the max occurence)](#calculate-occurences-of-each-character-in-a-string-when-you-dont-want-to-find-the-max-occurence)
   - [Runes : Grid = \[\]string or \[\]\[\]rune](#runes--grid--string-or-rune)
+    - [DeepCopy of a \[\]\[\]rune](#deepcopy-of-a-rune)
     - [Exploring a rune](#exploring-a-rune)
   - [Maps = Hash tables](#maps--hash-tables)
     - [Get the key of the maximum value in a map](#get-the-key-of-the-maximum-value-in-a-map)
@@ -28,6 +29,7 @@
     - [DoublyLinkedList](#doublylinkedlist)
       - [Circular DoublyLinkedList](#circular-doublylinkedlist)
 - [MODULES](#modules)
+  - [strconv](#strconv)
   - [math](#math)
   - [regex](#regex)
   - [sort](#sort)
@@ -284,6 +286,27 @@ if err := scanner.Err(); err != nil {
 }
 
 grid[1][1] = 'X'
+```
+
+Grid of 6 lines and 30 columns
+```go
+grid := make([][]rune, 6)
+for i := range grid {
+    grid[i] = make([]rune, 50)
+}
+```
+
+### DeepCopy of a [][]rune
+
+```go
+func deepCopyRune(grid [][]rune) [][]rune {
+	newGrid := make([][]rune, len(grid))
+	for i := range grid {
+		newGrid[i] = make([]rune, len(grid[i]))
+		copy(newGrid[i], grid[i])
+	}
+	return newGrid
+}
 ```
 
 ### Exploring a rune
@@ -760,7 +783,7 @@ func main() {
 
 # MODULES
 
-## strconv
+## strconv
 
 A lot of those methods are used in the "CONVERTIONS" section.
 
