@@ -20,6 +20,7 @@
     - [Get the key of the maximum value in a map](#get-the-key-of-the-maximum-value-in-a-map)
     - [To check visited elements](#to-check-visited-elements)
   - [Strings](#strings)
+    - [Check whether a periodic sequence of a given length exists in a string](#check-whether-a-periodic-sequence-of-a-given-length-exists-in-a-string)
   - [Struct](#struct)
     - [Point](#point)
       - [Directions](#directions)
@@ -424,7 +425,8 @@ if visited[Point{X: 2, Y: 3}] {
 ```go
 import "strings"
 ```
-| Fonction | Usage |
+
+| Function | Usage |
 |----------|-------|
 | strings.Split(s,sep) | Spliting a string |
 | strings.Fields(s) | Spliting a string by spaces |
@@ -437,6 +439,7 @@ import "strings"
 | strings.ToLower(s) | Convert a string to lowercase |
 | strings.ToUpper(s) | Convert a string to uppercase |
 | strings.Join(slice, sep) | Join a slice of strings with a separator |
+| strings.Repeat(s, x) | Repeat a string s x times | 
 
 ```go
 text := "12,34,56"
@@ -445,6 +448,26 @@ numbers := strings.Split(text, ",")
 
 fmt.Println(numbers) // [12 34 56]
 ```
+
+### Check whether a periodic sequence of a given length exists in a string
+
+```go
+func isValidPatternLength(line string, patternLength int, unknown rune) bool {
+	pattern := make([]rune, patternLength)
+	for i, letter := range []rune(line) {
+		patternIndex := i % patternLength
+        if letter == unknown{
+            continue;
+        }
+        if pattern[patternIndex] != 0 && pattern[patternIndex] != letter {
+            return false
+        }
+        pattern[patternIndex] = letter
+	}
+	return true
+}
+```
+To call it, with unknown='?' : `isValidPatternLength("o??v???y", 5, '?')`
 
 ## Struct
 
