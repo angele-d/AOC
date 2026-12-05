@@ -40,6 +40,8 @@
   - [For loop](#for-loop)
   - [While](#while)
   - [Functions](#functions)
+    - [Recursive function](#recursive-function)
+      - [Using pointers to avoid copying values in recursive calls](#using-pointers-to-avoid-copying-values-in-recursive-calls)
   - [Print](#print)
   - [Circular indexing: Keeping a calcul between 0 and n-1](#circular-indexing-keeping-a-calcul-between-0-and-n-1)
 - [SPECIFICS](#specifics)
@@ -1038,6 +1040,81 @@ if err != nil {
 }
 fmt.Println(result) // 5
 ```
+
+### Recursive function
+
+```go
+func factorial(n int) int {
+    if n == 0 {
+        return 1
+    }
+    return n * factorial(n-1)
+}
+```
+
+```go
+func fibonacci(n int) int {
+    if n <= 1 {
+        return n
+    }
+    return fibonacci(n-1) + fibonacci(n-2)
+}
+
+func FibonacciParam(a int, b int, n int) int {
+    if n == 0 {
+        return a
+    }
+    return FibonacciParam(b, a+b, n-1)
+}
+```
+
+#### Using pointers to avoid copying values in recursive calls
+
+```go
+func AddOne(n *int) {
+    *n = *n + 1
+}
+
+func main() {
+    number := 5
+    AddOne(&number)
+    fmt.Println(number) // 6
+}
+```
+
+**2026 - Day 5:**   
+Parsing using `parseString` of a line to calculate possible values recursively and sum them up.  
+**sum as a pointer** to avoid returning it and to avoid copying it at each recursive call.
+```go
+func BetterRecursive(instrs []string, calcul int, visited map[int]bool, sum *int) {
+	for i := range len(instrs) {
+		newCalc := parseString(instrs[i], calcul)
+		if newCalc > 9999 {
+			continue
+		}
+		if visited[newCalc] {
+			continue
+		}
+		visited[newCalc] = true
+		*sum += newCalc
+		BetterRecursive(instrs, newCalc, visited, sum)
+	}
+}
+
+func BetterPart2(data []byte) {
+	dataStr := strings.TrimSpace(string(data))
+	instrs := strings.Fields(dataStr)
+
+	sum := 0
+	visited := make(map[int]bool)
+	visited[0] = true
+
+	BetterRecursive(instrs, 0, visited, &sum)
+
+	fmt.Println(sum)
+}
+```
+
 
 ## Print
 
