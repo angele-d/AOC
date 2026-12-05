@@ -106,18 +106,14 @@ func Recursive(instrs []string, calcul int, alreadyVisited []int, loopNb int) (i
 		}
 		if slices.Contains(alreadyVisited, newCalc) {
 			continue
-		} else {
-			if !slices.Contains(alreadyVisited, newCalc) {
-				sum += newCalc
-				alreadyVisited = append(alreadyVisited, newCalc)
-			}
-			rec, newvisited := Recursive(instrs, newCalc, alreadyVisited, loopNb+1)
-			alreadyVisited = newvisited
-			sum += rec
-
 		}
-	}
+		sum += newCalc
+		alreadyVisited = append(alreadyVisited, newCalc)
 
+		rec, newvisited := Recursive(instrs, newCalc, alreadyVisited, loopNb+1)
+		alreadyVisited = newvisited
+		sum += rec
+	}
 	return sum, alreadyVisited
 }
 
@@ -146,10 +142,40 @@ func Part2(data []byte) {
 	fmt.Println(sum)
 }
 
+func BetterRecursive(instrs []string, calcul int, visited map[int]bool, sum *int) {
+	for i := range len(instrs) {
+		newCalc := parseString(instrs[i], calcul)
+		if newCalc > 9999 {
+			continue
+		}
+		if visited[newCalc] {
+			continue
+		}
+		visited[newCalc] = true
+		*sum += newCalc
+		BetterRecursive(instrs, newCalc, visited, sum)
+	}
+}
+
+func BetterPart2(data []byte) {
+	dataStr := strings.TrimSpace(string(data))
+	instrs := strings.Fields(dataStr)
+
+	sum := 0
+	visited := make(map[int]bool)
+
+	visited[0] = true
+
+	BetterRecursive(instrs, 0, visited, &sum)
+
+	fmt.Println(sum)
+}
+
 func main() {
 	data, _ := os.ReadFile(os.Args[1])
 
 	Part1(data)
 	Part2(data)
+	//BetterPart2(data)
 
 }
