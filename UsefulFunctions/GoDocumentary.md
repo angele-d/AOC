@@ -45,6 +45,11 @@
   - [Print](#print)
   - [Circular indexing: Keeping a calcul between 0 and n-1](#circular-indexing-keeping-a-calcul-between-0-and-n-1)
 - [SPECIFICS](#specifics)
+  - [BFS - Breadth First Search](#bfs---breadth-first-search)
+    - [BFS with multiple starting points and distances](#bfs-with-multiple-starting-points-and-distances)
+  - [DFS - Depth First Search](#dfs---depth-first-search)
+    - [DFS with multiple starting points and distances](#dfs-with-multiple-starting-points-and-distances)
+  - [Transformations : Symmetry, Rotation, Translation](#transformations--symmetry-rotation-translation)
   - [Manhattan distance](#manhattan-distance)
   - [isPalindrome(s string) bool](#ispalindromes-string-bool)
   - [MD5 hash](#md5-hash)
@@ -1154,6 +1159,179 @@ newIndex = (currentpos - x + n) % n
 ---
 
 # SPECIFICS
+
+## BFS - Breadth First Search
+
+```go
+func BFS(graph map[int][]int, start int) map[int]int {
+    // Map: key = node, value = distance from start
+    distances := make(map[int]int)
+
+    queue := []int{start}
+    distances[start] = 0
+
+    for len(queue) > 0 {
+        current := queue[0]
+        queue = queue[1:]
+
+        fmt.Println(current, "distance:", distances[current])
+
+        for _, neighbor := range graph[current] {
+            // If the neighbor has not been visited yet
+            if _, visited := distances[neighbor]; !visited {
+                distances[neighbor] = distances[current] + 1
+                queue = append(queue, neighbor)
+            }
+        }
+    }
+
+    return distances
+}
+```
+
+### BFS with multiple starting points and distances
+
+```go
+func BFS(m map[int][]int, starts []int) map[int][]int {
+    // Map: key = node, value = slice of distances from each start
+	distances := make(map[int][]int)
+
+	for _, start := range starts {
+
+		queue := []int{start}
+        visited := map[int]int{start: 0,}
+
+		for len(queue) > 0 {
+			current := queue[0]
+			queue = queue[1:]
+
+            dist := visited[current]
+			distances[current] = append(distances[current], dist)
+
+			for _, neighbor := range m[current] {
+				if _, exists := visited[neighbor]; !exists {
+					visited[neighbor] = dist + 1
+					queue = append(queue, neighbor)
+				}
+			}
+		}
+	}
+
+	return distances
+}
+```
+
+## DFS - Depth First Search
+
+```go
+func DFS(graph map[int][]int, start int) map[int]int {
+    distances := make(map[int]int)
+
+    var dfs func(node, dist int)
+    dfs = func(node, dist int) {
+        distances[node] = dist
+
+        for _, neighbor := range graph[node] {
+            if _, visited := distances[neighbor]; !visited {
+                dfs(neighbor, dist+1)
+            }
+        }
+    }
+    dfs(start, 0)
+
+    return distances
+}
+```
+
+### DFS with multiple starting points and distances
+
+```go
+
+func DFS(graph map[int][]int, starts []int) map[int][]int {
+    distances := make(map[int][]int)
+
+    for _, start := range starts {
+        visited := make(map[int]int)
+
+        var dfs func(node, dist int)
+        dfs = func(node, dist int) {
+            visited[node] = dist
+            distances[node] = append(distances[node], dist)
+
+            for _, neighbor := range graph[node] {
+                if _, exists := visited[neighbor]; !exists {
+                    dfs(neighbor, dist+1)
+                }
+            }
+        }
+        dfs(start, 0)
+    }
+
+    return distances
+}
+```
+
+## Transformations : Symmetry, Rotation, Translation
+
+```go
+type Point struct {
+    X int
+    Y int
+}
+
+type Transform func(x, y int) (int, int)
+
+func FindTransform(p1, p2, p3 Point, q1, q2, q3 Point) Transform {
+	transforms := []Transform{
+		func(x, y int) (int, int) { return x, y },   //id
+		func(x, y int) (int, int) { return -y, x },  //rotate 90°
+		func(x, y int) (int, int) { return -x, -y }, //rotate 180°
+		func(x, y int) (int, int) { return y, -x },  //rotate 270°
+		func(x, y int) (int, int) { return -x, y },  //symmetry X
+		func(x, y int) (int, int) { return x, -y },  //symmetry Y
+		func(x, y int) (int, int) { return y, x },   //symmetry diag
+		func(x, y int) (int, int) { return -y, -x }, //symmetry other diag
+	}
+
+	dx2, dy2 := p2.X-p1.X, p2.Y-p1.Y // Diff btw 2 & 1 of the basic ones
+	dx3, dy3 := p3.X-p1.X, p3.Y-p1.Y // Diff btw 3 & 1 of the basic ones
+
+	wx2, wy2 := q2.X-q1.X, q2.Y-q1.Y // Diff btw 2 & 1 of the researched one
+	wx3, wy3 := q3.X-q1.X, q3.Y-q1.Y // Diff btw 3 & 1 of the researched one
+
+	for _, transform := range transforms {
+		// next transformation
+		tx2, ty2 := transform(dx2, dy2)
+		tx3, ty3 := transform(dx3, dy3)
+
+		// Do t and w match ?
+		if tx2 == wx2 && ty2 == wy2 && tx3 == wx3 && ty3 == wy3 {
+			return transform
+		}
+	}
+
+	panic("No valid transformation found")
+}
+```
+
+To call this function:
+```go
+func main(){
+    // Example usage
+    // grid = original points, coordId123 = transformed points
+    grid := []Point{{27, 36}, {9, 7}, {36, 31}}
+    coordId123 := []Point{{47, 30}, {29, 59}, {56, 35}}
+
+    transform := FindTransform(grid[1], grid[2], grid[3], coordId123[0], coordId123[1], coordId123[2])
+
+    // p = Point to transform, resultX and resultY = transformed coordinates
+	p := Point{X: 9, Y: 22}
+	rx, ry := transform(p.X-grid[1].X, p.Y-grid[1].Y)
+	resultX := rx + coordId123[0].X
+	resultY := ry + coordId123[0].Y
+}
+```
+
 
 ## Manhattan distance
 

@@ -24,24 +24,20 @@ func BFS(m map[int][]int, starts []int) map[int][]int {
 
 	for _, start := range starts {
 
-		visited := make(map[int]bool)
 		queue := []int{start}
-		queueDist := []int{0}
-		visited[start] = true
+		visited := map[int]int{start: 0}
 
 		for len(queue) > 0 {
 			current := queue[0]
-			dist := queueDist[0]
 			queue = queue[1:]
-			queueDist = queueDist[1:]
 
+			dist := visited[current]
 			distances[current] = append(distances[current], dist)
 
 			for _, neighbor := range m[current] {
-				if !visited[neighbor] {
-					visited[neighbor] = true
+				if _, exists := visited[neighbor]; !exists {
+					visited[neighbor] = dist + 1
 					queue = append(queue, neighbor)
-					queueDist = append(queueDist, dist+1)
 				}
 			}
 		}
@@ -94,12 +90,6 @@ type Point struct {
 func ConstrGrid(m map[int][]int, corners []int, lengthSquare int) map[int]Point {
 	distances := BFS(m, corners)
 
-	fmt.Println(lengthSquare)
-	fmt.Println(distances[corners[0]])
-	fmt.Println(distances[corners[1]])
-	fmt.Println(distances[corners[2]])
-	fmt.Println(distances[corners[3]])
-
 	A := 0
 	B := -1
 	C := -1
@@ -112,12 +102,9 @@ func ConstrGrid(m map[int][]int, corners []int, lengthSquare int) map[int]Point 
 			}
 		}
 	}
-	println(A, B, C)
-	fmt.Println(corners[A], corners[B], corners[C])
 
 	grid := make(map[int]Point)
 	for id, dists := range distances {
-		fmt.Println(id, dists)
 		x := (dists[A] - dists[B] + lengthSquare) / 2
 		y := (dists[A] - dists[C] + lengthSquare) / 2
 		grid[id] = Point{X: x, Y: y}
@@ -186,7 +173,6 @@ func Part2(file *os.File, lengthSquare int) {
 
 	corners := getCorners(myMap)
 	grid := ConstrGrid(myMap, corners, lengthSquare)
-	fmt.Println(grid)
 
 	//coordId123 := []Point{{11, 20}, {10, 22}, {12, 20}}
 	coordId123 := []Point{{47, 30}, {29, 59}, {56, 35}}
@@ -198,7 +184,7 @@ func Part2(file *os.File, lengthSquare int) {
 	rx, ry := transform(p2026.X-grid[1].X, p2026.Y-grid[1].Y)
 	resultX := rx + coordId123[0].X
 	resultY := ry + coordId123[0].Y
-	fmt.Println(resultX, resultY)
+	fmt.Printf("%d,%d\n", resultX, resultY)
 
 }
 
