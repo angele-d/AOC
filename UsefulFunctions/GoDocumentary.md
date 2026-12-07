@@ -34,6 +34,7 @@
   - [regex](#regex)
   - [sort](#sort)
   - [hex](#hex)
+  - [big.Rat](#bigrat)
 - [BASIC THINGS](#basic-things)
   - [Variables](#variables)
   - [If else](#if-else)
@@ -50,6 +51,7 @@
   - [DFS - Depth First Search](#dfs---depth-first-search)
     - [DFS with multiple starting points and distances](#dfs-with-multiple-starting-points-and-distances)
   - [Transformations : Symmetry, Rotation, Translation](#transformations--symmetry-rotation-translation)
+  - [Solve Linear System of Equations](#solve-linear-system-of-equations)
   - [Manhattan distance](#manhattan-distance)
   - [isPalindrome(s string) bool](#ispalindromes-string-bool)
   - [MD5 hash](#md5-hash)
@@ -96,6 +98,7 @@ import (
 	"bufio"
 	"fmt"
 	"os"
+    "strings"
 )
 
 func Part1(file *os.File) {
@@ -285,7 +288,7 @@ grid := [][]rune{}
 scanner := bufio.NewScanner(file)
 for scanner.Scan() {
     line := scanner.Text()
-    strings.TrimSpace(line)
+    line = strings.TrimSpace(line)
     grid = append(grid, []rune(line))
 }
 if err := scanner.Err(); err != nil {
@@ -924,7 +927,7 @@ sort.Slice(keys, func(i, j int) bool {
 | Function | Usage |
 | ---------|-------|
 | sort.Ints(slice) | Sort a slice of int |
-| sorts.Strings(slice) | Sort a slice of string |
+| sort.Strings(slice) | Sort a slice of string |
 | sort.Float64s(slice) | Sort a slice of float64 |
 | sort.Reverse(sort.Ints(slice)) | Sort a slice of int in reverse order |
 | sort.Slice(slice, func(i, j int) bool { return slice[i] < slice[j] }) | Sort a slice of any type with a custom comparison function |
@@ -941,6 +944,32 @@ sort.Slice(keys, func(i, j int) bool {
 | hex.DecodeString(string) | Convert a hexadecimal string to a byte slice |
 | hex.Encode([]byte, []byte) | Convert a byte slice to a hexadecimal byte slice |
 | hex.Decode([]byte, []byte) | Convert a hexadecimal byte slice to a byte slice |
+
+## big.Rat
+
+**big.Rat** : A rational number type in Go's math/big package. It represents a rational number as a fraction of two integers, with an exact representation. It is used for precise arithmetic with rational numbers, avoiding floating-point inaccuracies.
+
+
+```go
+a := new(big.Rat).SetFrac64(1, 10)
+b := new(big.Rat).SetFrac64(2, 10)
+
+result := new(big.Rat).Add(a, b)
+fmt.Println(result.RatString()) // 3/10
+```
+
+| Function | Usage |
+| ---------|-------|
+| new(big.Rat) | Create a new big.Rat |
+| SetFrac64(num, denom int64) | Set the value of a big.Rat to a fraction |
+| Add(x, y *big.Rat) | Add two big.Rat numbers |
+| Sub(x, y *big.Rat) | Subtract two big.Rat numbers |
+| Mul(x, y *big.Rat) | Multiply two big.Rat numbers |
+| Quo(x, y *big.Rat) | Divide two big.Rat numbers |
+| Cmp(x, y *big.Rat) | Compare two big.Rat numbers |
+| Sign() | Return the sign of a big.Rat (-1, 0, 1) |
+| isInt() | Check if a big.Rat is an integer |
+| RatString() | Return the string representation of a big.Rat |
 
 
 ---
@@ -1331,6 +1360,196 @@ func main(){
 	resultY := ry + coordId123[0].Y
 }
 ```
+
+## Solve Linear System of Equations
+
+```go
+type Equation struct {
+	Coeffs map[string]int
+	X      int
+	Y      int
+}
+
+func SolveLinearSystem(equations []Equation) (map[string]Point, error) {
+	// Pick every point in the system
+	variableSet := make(map[string]bool)
+	for _, eq := range equations {
+		for name := range eq.Coeffs {
+			variableSet[name] = true
+		}
+	}
+
+	// Sort variables for consistent ordering
+	variables := make([]string, 0, len(variableSet))
+	for name := range variableSet {
+		variables = append(variables, name)
+	}
+	sort.Strings(variables)
+
+	// Number of variables to solve for and equations
+	n := len(variables)
+	m := len(equations)
+
+	// Augmented matrix construction:
+	// n coefficient columns + 2 result columns
+	matrix := make([][]*big.Rat, m)
+	for i, eq := range equations {
+		matrix[i] = make([]*big.Rat, n+2)
+
+		for j, name := range variables {
+			matrix[i][j] = new(big.Rat).SetInt(big.NewInt(int64(eq.Coeffs[name])))
+		}
+
+		matrix[i][n] = new(big.Rat).SetInt(big.NewInt(int64(eq.X)))
+		matrix[i][n+1] = new(big.Rat).SetInt(big.NewInt(int64(eq.Y)))
+	}
+
+	// Gauss-Jordan elimination
+	pivotRows := make(map[int]int)
+	pivotRow := 0
+
+	for col := 0; col < n && pivotRow < m; col++ {
+		// Search for a non-zero pivot in the current column
+		selected := -1
+
+		for row := pivotRow; row < m; row++ {
+			if matrix[row][col].Sign() != 0 {
+				selected = row
+				break
+			}
+		}
+
+		if selected == -1 {
+			continue
+		}
+
+		// Exchange the rows
+		matrix[pivotRow], matrix[selected] = matrix[selected], matrix[pivotRow]
+
+		// Normalization of the pivot row
+		pivot := new(big.Rat).Set(matrix[pivotRow][col])
+		for j := 0; j < n+2; j++ {
+			matrix[pivotRow][j].Quo(matrix[pivotRow][j], pivot)
+		}
+
+		// Elimination in all other rows
+		for row := range m {
+			if row == pivotRow {
+				continue
+			}
+			// Factor to eliminate the current column
+			factor := new(big.Rat).Set(matrix[row][col])
+			if factor.Sign() == 0 {
+				continue
+			}
+			// Subtract factor * pivotRow from the current row
+			for j := 0; j < n+2; j++ {
+				tmp := new(big.Rat).Mul(factor, matrix[pivotRow][j])
+
+				matrix[row][j].Sub(matrix[row][j], tmp)
+			}
+		}
+
+		pivotRows[col] = pivotRow
+		pivotRow++
+	}
+
+	// Contradiction check: if a row has all zero coefficients but non-zero results, the system is inconsistent
+	for row := range m {
+		allZero := true
+
+		for col := range n {
+			if matrix[row][col].Sign() != 0 {
+				allZero = false
+				break
+			}
+		}
+
+		if allZero && (matrix[row][n].Sign() != 0 || matrix[row][n+1].Sign() != 0) {
+			return nil, fmt.Errorf("Inconsistent system: row %d has all zero coefficients but non-zero results", row)
+		}
+	}
+
+	// Coordinates extraction for determined variables
+	points := make(map[string]Point)
+
+	// Identify pivoted columns to determine which variables are free and which are determined
+	pivotedCols := make(map[int]bool)
+	for col := range pivotRows {
+		pivotedCols[col] = true
+	}
+
+	for col, row := range pivotRows {
+		// Check if all free variables in this row are zero; if not, the variable is not determined
+		determined := true
+		for freeCol := range n {
+			if !pivotedCols[freeCol] && matrix[row][freeCol].Sign() != 0 {
+				determined = false
+				break
+			}
+		}
+		if !determined {
+			continue
+		}
+
+		// If the variable is determined, extract its coordinates
+		x := matrix[row][n]
+		y := matrix[row][n+1]
+
+		// Check if x and y are integers
+		if !x.IsInt() || !y.IsInt() {
+			// fmt.Printf("FRACTION %s = (%s, %s)\n",variables[col], x.RatString(), y.RatString(),)
+			continue
+		}
+
+		// Check int limits
+		xi := x.Num().Int64()
+		yi := y.Num().Int64()
+		if int64(int(xi)) != xi || int64(int(yi)) != yi {
+			return nil, fmt.Errorf("Value out of int range for variable %s: (%d, %d)", variables[col], xi, yi)
+		}
+
+		points[variables[col]] = Point{
+			X: int(xi),
+			Y: int(yi),
+		}
+	}
+
+	return points, nil
+}
+```
+
+To call this function:
+```go
+
+func main() {
+    var equations []Equation
+    equations = append(equations, Equation{
+        Coeffs: map[string]int{"A": 1, "B": 1},
+        X:      100,
+        Y:      50,
+    }) // A + B = (100, 50)
+    equations = append(equations, Equation{
+        Coeffs: map[string]int{"A": 1, "B": -1},
+        X:      20,
+        Y:      10,
+    }) // A - B = (20, 10)
+
+	points, err := SolveLinearSystem(equations)
+	if err != nil {
+		fmt.Println("Error:", err)
+		return
+	}
+
+	fmt.Println("Solution:")
+	for variable, point := range points {
+		fmt.Printf("%s = (%d, %d)\n", variable, point.X, point.Y,)
+	}
+}
+```
+
+> **big.Rat** : A rational number type in Go's math/big package. It represents a rational number as a fraction of two integers, with an exact representation. It is used for precise arithmetic with rational numbers, avoiding floating-point inaccuracies.
+
 
 
 ## Manhattan distance
