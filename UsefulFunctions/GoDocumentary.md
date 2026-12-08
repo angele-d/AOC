@@ -21,7 +21,9 @@
     - [Get the key of the maximum value in a map](#get-the-key-of-the-maximum-value-in-a-map)
     - [To check visited elements](#to-check-visited-elements)
   - [Strings](#strings)
+    - [Reverse a string](#reverse-a-string)
     - [Check whether a periodic sequence of a given length exists in a string](#check-whether-a-periodic-sequence-of-a-given-length-exists-in-a-string)
+    - [Find the character in the initial string](#find-the-character-in-the-initial-string)
   - [Struct](#struct)
     - [Point](#point)
       - [Directions](#directions)
@@ -482,6 +484,19 @@ numbers := strings.Split(text, ",")
 fmt.Println(numbers) // [12 34 56]
 ```
 
+### Reverse a string
+
+```go
+func ReverseString(input string) string {
+	runes := []rune(input)
+
+	for i, j := 0, len(runes)-1; i < j; i, j = i+1, j-1 {
+		runes[i], runes[j] = runes[j], runes[i]
+	}
+	return string(runes)
+}
+```
+
 ### Check whether a periodic sequence of a given length exists in a string
 
 ```go
@@ -501,6 +516,59 @@ func isValidPatternLength(line string, patternLength int, unknown rune) bool {
 }
 ```
 To call it, with unknown='?' : `isValidPatternLength("o??v???y", 5, '?')`
+
+### Find the character in the initial string
+
+Suppositions: 
+- We have an initial `seed`
+- Each step `k` adds `k` characters to the seed, which are the reversed string of `seed[k : k*2+1]`  
+- We want to find the character at a given `position` in the final string after many steps.
+
+```go
+func triangular(k int64) int64 {
+	// Total Len added to the seed after k step = 1+2+...+k
+	return k * (k + 1) / 2
+}
+
+func GetLetterAt(seed []byte, position int64) byte {
+	initialLength := int64(len(seed))
+
+	// While the position isn't in the initial seed
+	for position >= initialLength {
+		// offset = xth character added after the initial seed
+		offset := position - initialLength
+
+		// Double high until we reach the offset
+		low, high := int64(0), int64(1)
+		for triangular(high) <= offset {
+			high *= 2
+		}
+
+		// Dichotomic research on the offset :
+		for low+1 < high {
+			mid := low + (high-low)/2
+			if triangular(mid) <= offset {
+				low = mid
+			} else {
+				high = mid
+			}
+		}
+		// We just found at which step the character has been added
+		k := low
+
+		// Position where starts the extension of step k
+		stageStart := initialLength + triangular(k)
+		// Position of the character inside this extension
+		delta := position - stageStart
+
+		// Reverse the string to find the correct character
+		position = 2*k - delta
+	}
+
+	// Character in the initial seed
+	return seed[int(position)]
+}
+```
 
 ## Struct
 
