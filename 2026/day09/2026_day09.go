@@ -193,17 +193,6 @@ func Part1(file *os.File) {
 	fmt.Println(totalCost)
 }
 
-func deepCopyRuneXYK(domains [][][]rune) [][][]rune {
-	copyDomains := make([][][]rune, len(domains))
-	for x := range domains {
-		copyDomains[x] = make([][]rune, len(domains[x]))
-		for y := range domains[x] {
-			copyDomains[x][y] = append([]rune(nil), domains[x][y]...)
-		}
-	}
-	return copyDomains
-}
-
 func IsSingleLoop(grid [][]rune) bool {
 	rows := len(grid)
 
@@ -282,7 +271,7 @@ func IsSingleLoop(grid [][]rune) bool {
 	return count == totalTilesToLoop
 }
 
-func Propagation(grid [][]rune, domains [][][]rune) bool {
+func Propagation(grid [][]rune, domains [][][]rune, historic *[]DomainChangments) bool {
 	changed := true
 
 	for changed {
@@ -347,6 +336,7 @@ func Propagation(grid [][]rune, domains [][][]rune) bool {
 				}
 
 				if len(remaining) != len(currentDomain) {
+					*historic = append(*historic, DomainChangments{x, y, currentDomain})
 					domains[x][y] = remaining
 					changed = true
 				}
@@ -356,8 +346,14 @@ func Propagation(grid [][]rune, domains [][][]rune) bool {
 	return true
 }
 
-func Backtracking(grid [][]rune, domains [][][]rune) bool {
-	if !Propagation(grid, domains) {
+type DomainChangments struct {
+	X   int
+	Y   int
+	Old []rune
+}
+
+func Backtracking(grid [][]rune, domains [][][]rune, historic *[]DomainChangments) bool {
+	if !Propagation(grid, domains, historic) {
 		return false
 	}
 
@@ -413,19 +409,25 @@ func Backtracking(grid [][]rune, domains [][][]rune) bool {
 
 	// Try each possible form for this case
 	for _, candidate := range domains[bestX][bestY] {
-		newDomains := deepCopyRuneXYK(domains)
-		newDomains[bestX][bestY] = []rune{candidate}
+		mark := len(*historic) // Index of the new domain changment
+
+		oldDomain := domains[bestX][bestY]
+
+		*historic = append(*historic, DomainChangments{bestX, bestY, oldDomain})
+
+		domains[bestX][bestY] = []rune{candidate}
 
 		// Backtracking:
-		if Backtracking(grid, newDomains) {
-			// Solution found
-			for x := range domains {
-				for y := range domains {
-					domains[x][y] = newDomains[x][y]
-				}
-			}
+		if Backtracking(grid, domains, historic) {
 			return true
 		}
+
+		// Not a solution -> Remove all above the mark
+		for i := len(*historic) - 1; i >= mark; i-- {
+			change := (*historic)[i]
+			domains[change.X][change.Y] = change.Old
+		}
+		*historic = (*historic)[:mark]
 	}
 
 	return false
@@ -470,7 +472,8 @@ func Part2(file *os.File) {
 		}
 	}
 
-	if !Backtracking(grid, domains) {
+	var historic []DomainChangments
+	if !Backtracking(grid, domains, &historic) {
 		fmt.Println("No solution found")
 		return
 	}

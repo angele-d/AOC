@@ -15,7 +15,7 @@
     - [Build a slice of map of string to int](#build-a-slice-of-map-of-string-to-int)
     - [Calculate occurences of each character in a string (When you don't want to find the max occurence)](#calculate-occurences-of-each-character-in-a-string-when-you-dont-want-to-find-the-max-occurence)
   - [Runes : Grid = \[\]string or \[\]\[\]rune](#runes--grid--string-or-rune)
-    - [DeepCopy of a \[\]\[\]rune](#deepcopy-of-a-rune)
+    - [DeepCopy of a \[\]\[\]rune and a \[\]\[\]\[\]rune](#deepcopy-of-a-rune-and-a-rune)
     - [Exploring a rune](#exploring-a-rune)
   - [Maps = Hash tables](#maps--hash-tables)
     - [Get the key of the maximum value in a map](#get-the-key-of-the-maximum-value-in-a-map)
@@ -308,7 +308,7 @@ for i := range grid {
 }
 ```
 
-### DeepCopy of a [][]rune
+### DeepCopy of a [][]rune and a [][][]rune
 
 ```go
 func deepCopyRune(grid [][]rune) [][]rune {
@@ -318,6 +318,19 @@ func deepCopyRune(grid [][]rune) [][]rune {
 		copy(newGrid[i], grid[i])
 	}
 	return newGrid
+}
+```
+
+```go 
+func deepCopyRuneXYK(domains [][][]rune) [][][]rune {
+	copyDomains := make([][][]rune, len(domains))
+	for x := range domains {
+		copyDomains[x] = make([][]rune, len(domains[x]))
+		for y := range domains[x] {
+			copyDomains[x][y] = append([]rune(nil), domains[x][y]...)
+		}
+	}
+	return copyDomains
 }
 ```
 
