@@ -16,6 +16,7 @@
     - [Calculate occurences of each character in a string (When you don't want to find the max occurence)](#calculate-occurences-of-each-character-in-a-string-when-you-dont-want-to-find-the-max-occurence)
   - [Runes : Grid = \[\]string or \[\]\[\]rune](#runes--grid--string-or-rune)
     - [DeepCopy of a \[\]\[\]rune and a \[\]\[\]\[\]rune](#deepcopy-of-a-rune-and-a-rune)
+    - [GetRune - Check if out of bounds](#getrune---check-if-out-of-bounds)
     - [Exploring a rune](#exploring-a-rune)
   - [Maps = Hash tables](#maps--hash-tables)
     - [Get the key of the maximum value in a map](#get-the-key-of-the-maximum-value-in-a-map)
@@ -30,6 +31,8 @@
     - [LinkedList](#linkedlist)
     - [DoublyLinkedList](#doublylinkedlist)
       - [Circular DoublyLinkedList](#circular-doublylinkedlist)
+    - [Heap](#heap)
+      - [PriorityQueue](#priorityqueue)
 - [MODULES](#modules)
   - [strconv](#strconv)
   - [math](#math)
@@ -46,6 +49,7 @@
     - [Recursive function](#recursive-function)
       - [Using pointers to avoid copying values in recursive calls](#using-pointers-to-avoid-copying-values-in-recursive-calls)
   - [Print](#print)
+    - [PrintGrid function](#printgrid-function)
   - [Circular indexing: Keeping a calcul between 0 and n-1](#circular-indexing-keeping-a-calcul-between-0-and-n-1)
 - [SPECIFICS](#specifics)
   - [BFS - Breadth First Search](#bfs---breadth-first-search)
@@ -53,6 +57,7 @@
   - [DFS - Depth First Search](#dfs---depth-first-search)
     - [DFS with multiple starting points and distances](#dfs-with-multiple-starting-points-and-distances)
   - [Transformations : Symmetry, Rotation, Translation](#transformations--symmetry-rotation-translation)
+  - [HasConnection(r rune, dx, dy int) bool](#hasconnectionr-rune-dx-dy-int-bool)
   - [Solve Linear System of Equations](#solve-linear-system-of-equations)
   - [Manhattan distance](#manhattan-distance)
   - [isPalindrome(s string) bool](#ispalindromes-string-bool)
@@ -334,6 +339,20 @@ func deepCopyRuneXYK(domains [][][]rune) [][][]rune {
 }
 ```
 
+### GetRune - Check if out of bounds
+
+```go
+func GetRune(grid [][]rune, x, y int) (rune, bool) {
+	if x < 0 || x >= len(grid) {
+		return 0, false
+	}
+	if y < 0 || y >= len(grid[x]) {
+		return 0, false
+	}
+	return grid[x][y], true
+}
+```
+
 ### Exploring a rune
 
 Find a square marked by `#` in a grid of `.` and `#` characters:
@@ -603,11 +622,11 @@ func main() {
 #### Directions
 
 ```go
-directions := []Point{
-    {X: 0, Y: -1}, // Up
-    {X: 0, Y: 1},  // Down
-    {X: -1, Y: 0}, // Left
-    {X: 1, Y: 0},  // Right
+var directions = []Point{
+	{X : -1,Y : 0}, // Up
+	{X : 1,Y : 0},  // Down
+	{X : 0,Y : -1}, // Left
+	{X : 0,Y : 1},  // Right
 }
 
 current := Point{X: 2, Y: 2}
@@ -871,6 +890,147 @@ func main() {
 **Limitations:**
 - You can't know if you have reached the end of the list (or the beginning) without keeping a reference to the head (or tail) of the list.  
 - You can't know if the list is empty without keeping a reference to the head (or tail) of the list.
+
+### Heap 
+
+```go
+
+package priorityqueue
+
+import "container/heap"
+
+// Item représente un élément de la Priority Queue.
+type Item[T any] struct {
+    Value    T
+    Priority int
+    index    int
+}
+
+// Internal Heap implementation
+type internalHeap[T any] []*Item[T]
+
+func (h internalHeap[T]) Len() int {
+    return len(h)
+}
+
+// Min-Heap :
+func (h internalHeap[T]) Less(i, j int) bool {
+    return h[i].Priority < h[j].Priority
+}
+// Max-Heap :
+func (h internalHeap[T]) Less(i, j int) bool {
+    return h[i].Priority > h[j].Priority
+}
+
+func (h internalHeap[T]) Swap(i, j int) {
+    h[i], h[j] = h[j], h[i]
+    h[i].index = i
+    h[j].index = j
+}
+
+func (h *internalHeap[T]) Push(x any) {
+    item := x.(*Item[T])
+    item.index = len(*h)
+    *h = append(*h, item)
+}
+
+func (h *internalHeap[T]) Pop() any {
+    old := *h
+    n := len(old)
+    item := old[n-1]
+    old[n-1] = nil
+    item.index = -1
+    *h = old[:n-1]
+    return item
+}
+```
+
+#### PriorityQueue
+
+Uses the type `internalHeap` expressed before
+
+```go
+// PriorityQueue is a generic priority queue.
+type PriorityQueue[T any] struct {
+    items internalHeap[T]
+}
+
+// New : creates a new priority queue
+func New[T any]() *PriorityQueue[T] {
+    pq := &PriorityQueue[T]{
+        items: make(internalHeap[T], 0),
+    }
+    heap.Init(&pq.items)
+    return pq
+}
+
+// Push: add an element to the priority queue with a given priority.
+func (pq *PriorityQueue[T]) Push(value T, priority int) {
+    item := &Item[T]{
+        Value:    value,
+        Priority: priority,
+    }
+    heap.Push(&pq.items, item)
+}
+
+// Pop : removes and returns the element with the highest priority (lowest priority value).
+func (pq *PriorityQueue[T]) Pop() (T, bool) {
+    var zero T
+
+    if pq.IsEmpty() {
+        return zero, false
+    }
+
+    item := heap.Pop(&pq.items).(*Item[T])
+    return item.Value, true
+}
+
+// Peek : returns the element with the highest priority without removing it.
+func (pq *PriorityQueue[T]) Peek() (T, bool) {
+    var zero T
+
+    if pq.IsEmpty() {
+        return zero, false
+    }
+
+    return pq.items[0].Value, true
+}
+
+// Len : returns the number of elements in the priority queue.
+func (pq *PriorityQueue[T]) Len() int {
+    return pq.items.Len()
+}
+
+// IsEmpty : check if the priority queue is empty.
+func (pq *PriorityQueue[T]) IsEmpty() bool {
+    return pq.Len() == 0
+}
+
+// Update : change the priority of an element in the priority queue.
+func (pq *PriorityQueue[T]) Update(item *Item[T], priority int) {
+    item.Priority = priority
+    heap.Fix(&pq.items, item.index)
+}
+```
+
+Some usage examples:
+
+```go
+func main() {
+    pq := priorityqueue.New[string]()
+
+    pq.Push("Go shopping", 3)
+    pq.Push("Finish the project", 1)
+    pq.Push("Reply to emails", 2)
+
+    fmt.Println("Task number :", pq.Len())
+
+    for !pq.IsEmpty() {
+        task, _ := pq.Pop()
+        fmt.Println(task)
+    }
+}
+```
 
 # MODULES
 
@@ -1248,6 +1408,16 @@ Formatting table:
 | %q | Quoted string |
 | %c | Character |
 
+### PrintGrid function
+
+```go
+func PrintGrid(grid [][]rune) {
+	for _, row := range grid {
+		fmt.Println(string(row))
+	}
+}
+```
+
 ## Circular indexing: Keeping a calcul between 0 and n-1
 
 If the `newIndex` must be between 0 and n-1 *(indexes of a slice of len n)*, the following code:  
@@ -1439,6 +1609,30 @@ func main(){
 	rx, ry := transform(p.X-grid[1].X, p.Y-grid[1].Y)
 	resultX := rx + coordId123[0].X
 	resultY := ry + coordId123[0].Y
+}
+```
+
+## HasConnection(r rune, dx, dy int) bool
+
+Check the connection between two points in a grid based on the character at the first point and the direction to the second point.
+
+```go
+func HasConnection(r rune, dx, dy int) bool {
+	switch r {
+	case '|':
+		return dx != 0
+	case '-':
+		return dy != 0
+	case 'F':
+		return (dx == 1 && dy == 0) || (dx == 0 && dy == 1)
+	case '7':
+		return (dx == 1 && dy == 0) || (dx == 0 && dy == -1)
+	case 'L':
+		return (dx == -1 && dy == 0) || (dx == 0 && dy == 1)
+	case 'J':
+		return (dx == -1 && dy == 0) || (dx == 0 && dy == -1)
+	}
+	return false
 }
 ```
 
