@@ -271,76 +271,107 @@ func IsSingleLoop(grid [][]rune) bool {
 	return count == totalTilesToLoop
 }
 
-func Propagation(grid [][]rune, domains [][][]rune, historic *[]DomainChangments) bool {
-	changed := true
+func FilterDomain(grid [][]rune, domains [][][]rune, x, y int) ([]rune, bool) {
+	remaining := make([]rune, 0, len(domains[x][y]))
 
-	for changed {
-		changed = false
+	for _, candidate := range domains[x][y] {
+		valid := true
 
-		for x := range grid {
-			for y := range len(grid[x]) {
-				if grid[x][y] == '#' {
-					continue
+		for _, dir := range directions {
+			nx := x + dir.X
+			ny := y + dir.Y
+
+			connects := HasConnection(candidate, dir.X, dir.Y)
+
+			// Out of the grid
+			if nx < 0 || nx >= len(grid) || ny < 0 || ny >= len(grid[nx]) {
+				if connects {
+					valid = false
+					break
 				}
+				continue
+			}
 
-				currentDomain := domains[x][y]
-				remaining := make([]rune, 0, len(currentDomain))
-
-				for _, candidate := range currentDomain {
-					valid := true
-
-					for _, dir := range directions {
-						nx := x + dir.X
-						ny := y + dir.Y
-
-						connects := HasConnection(candidate, dir.X, dir.Y)
-
-						// Out of the grid
-						if nx < 0 || nx >= len(grid) || ny < 0 || ny >= len(grid[nx]) {
-							if connects {
-								valid = false
-								break
-							}
-							continue
-						}
-
-						// # -> No connexion
-						if grid[nx][ny] == '#' {
-							if connects {
-								valid = false
-								break
-							}
-							continue
-						}
-
-						// Need at least 1 compatible neighbor
-						compatible := false
-
-						for _, neighbor := range domains[nx][ny] {
-							neighborConnects := HasConnection(neighbor, -dir.X, -dir.Y)
-							if connects == neighborConnects {
-								compatible = true
-								break
-							}
-						}
-
-						if !compatible {
-							valid = false
-							break
-						}
-					}
-
-					if valid {
-						remaining = append(remaining, candidate)
-					}
+			// # -> No connexion
+			if grid[nx][ny] == '#' {
+				if connects {
+					valid = false
+					break
 				}
+				continue
+			}
 
-				if len(remaining) != len(currentDomain) {
-					*historic = append(*historic, DomainChangments{x, y, currentDomain})
-					domains[x][y] = remaining
-					changed = true
+			// Need at least 1 compatible neighbor
+			compatible := false
+
+			for _, neighbor := range domains[nx][ny] {
+				neighborConnects := HasConnection(neighbor, -dir.X, -dir.Y)
+				if connects == neighborConnects {
+					compatible = true
+					break
 				}
 			}
+
+			if !compatible {
+				valid = false
+				break
+			}
+		}
+
+		if valid {
+			remaining = append(remaining, candidate)
+		}
+	}
+	return remaining, len(remaining) > 0
+}
+
+func Propagation(grid [][]rune, domains [][][]rune, historic *[]DomainChangments, initialQueue []Point) bool {
+	queue := make([]Point, 0, len(initialQueue)*2)
+	queue = append(queue, initialQueue...)
+
+	queued := make([][]bool, len(grid))
+	for x := range grid {
+		queued[x] = make([]bool, len(grid[x]))
+	}
+	for _, p := range queue {
+		queued[p.X][p.Y] = true
+	}
+
+	for len(queue) > 0 {
+		current := queue[0]
+		queue = queue[1:]
+
+		x, y := current.X, current.Y
+		queued[x][y] = false
+
+		if grid[x][y] == '#' {
+			continue
+		}
+
+		remaining, ok := FilterDomain(grid, domains, x, y)
+		if !ok {
+			return false
+		}
+
+		// No changment
+		if len(remaining) == len(domains[x][y]) {
+			continue
+		}
+
+		*historic = append(*historic, DomainChangments{x, y, domains[x][y]})
+		domains[x][y] = remaining
+
+		for _, dir := range directions {
+			nx := x + dir.X
+			ny := y + dir.Y
+			if nx < 0 || nx >= len(grid) || ny < 0 || ny >= len(grid[nx]) {
+				continue
+			}
+			if grid[nx][ny] == '#' || queued[nx][ny] {
+				continue
+			}
+			queue = append(queue, Point{nx, ny})
+			queued[nx][ny] = true
 		}
 	}
 	return true
@@ -352,8 +383,9 @@ type DomainChangments struct {
 	Old []rune
 }
 
-func Backtracking(grid [][]rune, domains [][][]rune, historic *[]DomainChangments) bool {
-	if !Propagation(grid, domains, historic) {
+func Backtracking(grid [][]rune, domains [][][]rune, historic *[]DomainChangments, initialQueue []Point) bool {
+
+	if !Propagation(grid, domains, historic, initialQueue) {
 		return false
 	}
 
@@ -417,8 +449,22 @@ func Backtracking(grid [][]rune, domains [][][]rune, historic *[]DomainChangment
 
 		domains[bestX][bestY] = []rune{candidate}
 
+		// New Queue for Backtracking of candidate
+		candidateQueue := []Point{{bestX, bestY}}
+		for _, dir := range directions {
+			nx := bestX + dir.X
+			ny := bestY + dir.Y
+			if nx < 0 || nx >= len(grid) || ny < 0 || ny >= len(grid[nx]) {
+				continue
+			}
+			if grid[nx][ny] != '#' {
+				candidateQueue = append(candidateQueue, Point{nx, ny})
+			}
+		}
+
 		// Backtracking:
-		if Backtracking(grid, domains, historic) {
+		fmt.Printf("Back with %d,%d,%s\n", bestX, bestY, string(candidate))
+		if Backtracking(grid, domains, historic, candidateQueue) {
 			return true
 		}
 
@@ -473,10 +519,20 @@ func Part2(file *os.File) {
 	}
 
 	var historic []DomainChangments
-	if !Backtracking(grid, domains, &historic) {
+	var initialQueue []Point
+	for x := range grid {
+		for y := range grid[x] {
+			if grid[x][y] != '#' {
+				initialQueue = append(initialQueue, Point{x, y})
+			}
+		}
+	}
+	if !Backtracking(grid, domains, &historic, initialQueue) {
 		fmt.Println("No solution found")
 		return
 	}
+
+	fmt.Println("Backtracking finished")
 
 	costs := map[rune]int{'|': 2, '-': 3, 'F': 5, '7': 7, 'L': 11, 'J': 13}
 
