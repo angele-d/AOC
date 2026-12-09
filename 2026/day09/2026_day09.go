@@ -2,10 +2,48 @@ package main
 
 import (
 	"bufio"
+	"container/heap"
 	"fmt"
 	"os"
 	"strings"
 )
+
+//
+
+type CellEntry struct {
+	X       int
+	Y       int
+	Size    int
+	Version int
+}
+type CellHeap []CellEntry
+
+func (h CellHeap) Len() int {
+	return len(h)
+}
+func (h CellHeap) Less(i, j int) bool {
+	return h[i].Size < h[j].Size
+}
+func (h CellHeap) Swap(i, j int) {
+	h[i], h[j] = h[j], h[i]
+}
+func (h *CellHeap) Push(value any) {
+	*h = append(*h, value.(CellEntry))
+}
+func (h *CellHeap) Pop() any {
+	old := *h
+	n := len(old)
+	value := old[n-1]
+	*h = old[:n-1]
+	return value
+}
+
+//
+
+type SolverState struct {
+	Heap     CellHeap
+	Versions [][]int
+}
 
 func PrintGrid(grid [][]rune) {
 	for _, row := range grid {
@@ -325,7 +363,26 @@ func FilterDomain(grid [][]rune, domains [][][]rune, x, y int) ([]rune, bool) {
 	return remaining, len(remaining) > 0
 }
 
-func Propagation(grid [][]rune, domains [][][]rune, historic *[]DomainChangments, initialQueue []Point) bool {
+func SetDomain(
+	domains [][][]rune,
+	state *SolverState,
+	x, y int,
+	newDomain []rune,
+) {
+	domains[x][y] = newDomain
+	state.Versions[x][y]++
+
+	if len(newDomain) > 1 {
+		heap.Push(&state.Heap, CellEntry{
+			X:       x,
+			Y:       y,
+			Size:    len(newDomain),
+			Version: state.Versions[x][y],
+		})
+	}
+}
+
+func Propagation(grid [][]rune, domains [][][]rune, historic *[]DomainChangments, initialQueue []Point, state *SolverState) bool {
 	queue := make([]Point, 0, len(initialQueue)*2)
 	queue = append(queue, initialQueue...)
 
@@ -359,7 +416,7 @@ func Propagation(grid [][]rune, domains [][][]rune, historic *[]DomainChangments
 		}
 
 		*historic = append(*historic, DomainChangments{x, y, domains[x][y]})
-		domains[x][y] = remaining
+		SetDomain(domains, state, x, y, remaining)
 
 		for _, dir := range directions {
 			nx := x + dir.X
@@ -383,30 +440,39 @@ type DomainChangments struct {
 	Old []rune
 }
 
-func Backtracking(grid [][]rune, domains [][][]rune, historic *[]DomainChangments, initialQueue []Point) bool {
+func Backtracking(grid [][]rune, domains [][][]rune, historic *[]DomainChangments, initialQueue []Point, state *SolverState) bool {
 
-	if !Propagation(grid, domains, historic, initialQueue) {
+	if !Propagation(grid, domains, historic, initialQueue, state) {
 		return false
 	}
 
 	// Search for the case with less possibilities
 	bestX, bestY := -1, -1
-	bestNbCandidates := len(candidates) + 1
-	for x := range grid {
-		for y := range grid[x] {
-			if grid[x][y] == '#' {
-				continue
-			}
-			nbCandidates := len(domains[x][y])
-			if nbCandidates > 1 && nbCandidates < bestNbCandidates {
-				bestNbCandidates = nbCandidates
-				bestX, bestY = x, y
-			}
+	found := false
+
+	for state.Heap.Len() > 0 {
+		entry := heap.Pop(&state.Heap).(CellEntry)
+
+		x, y := entry.X, entry.Y
+
+		// Entrée périmée : le domaine a changé depuis.
+		if entry.Version != state.Versions[x][y] {
+			continue
 		}
+
+		if entry.Size != len(domains[x][y]) {
+			continue
+		}
+
+		// Première entrée valide = plus petit domaine.
+		bestX = x
+		bestY = y
+		found = true
+		break
 	}
 
 	// If each case has a defined form
-	if bestX == -1 {
+	if !found {
 		// Recreate the grid
 		solvedGrid := make([][]rune, len(grid))
 		for x := range grid {
@@ -431,9 +497,7 @@ func Backtracking(grid [][]rune, domains [][][]rune, historic *[]DomainChangment
 		// Definitly the correct grid
 		// Copy to the original grid
 		for x := range grid {
-			for y := range grid[x] {
-				grid[x][y] = solvedGrid[x][y]
-			}
+			copy(grid[x], solvedGrid[x])
 		}
 
 		return true
@@ -447,7 +511,7 @@ func Backtracking(grid [][]rune, domains [][][]rune, historic *[]DomainChangment
 
 		*historic = append(*historic, DomainChangments{bestX, bestY, oldDomain})
 
-		domains[bestX][bestY] = []rune{candidate}
+		SetDomain(domains, state, bestX, bestY, []rune{candidate})
 
 		// New Queue for Backtracking of candidate
 		candidateQueue := []Point{{bestX, bestY}}
@@ -463,15 +527,15 @@ func Backtracking(grid [][]rune, domains [][][]rune, historic *[]DomainChangment
 		}
 
 		// Backtracking:
-		fmt.Printf("Back with %d,%d,%s\n", bestX, bestY, string(candidate))
-		if Backtracking(grid, domains, historic, candidateQueue) {
+		//fmt.Printf("Back with %d,%d,%s\n", bestX, bestY, string(candidate))
+		if Backtracking(grid, domains, historic, candidateQueue, state) {
 			return true
 		}
 
 		// Not a solution -> Remove all above the mark
 		for i := len(*historic) - 1; i >= mark; i-- {
 			change := (*historic)[i]
-			domains[change.X][change.Y] = change.Old
+			SetDomain(domains, state, change.X, change.Y, change.Old)
 		}
 		*historic = (*historic)[:mark]
 	}
@@ -501,7 +565,6 @@ func Part2(file *os.File) {
 
 	// Each case has a list of possible forms
 	domains := make([][][]rune, rows)
-
 	for x := range rows {
 		domains[x] = make([][]rune, len(grid[x]))
 		for y, r := range grid[x] {
@@ -518,7 +581,26 @@ func Part2(file *os.File) {
 		}
 	}
 
+	// Make the SolverState
+	state := SolverState{Versions: make([][]int, len(grid))}
+	for x := range grid {
+		state.Versions[x] = make([]int, len(grid[x]))
+
+		for y := range grid[x] {
+			if grid[x][y] != '#' && len(domains[x][y]) > 1 {
+				heap.Push(&state.Heap, CellEntry{
+					X:       x,
+					Y:       y,
+					Size:    len(domains[x][y]),
+					Version: 0,
+				})
+			}
+		}
+	}
+
 	var historic []DomainChangments
+
+	// InitialQueue
 	var initialQueue []Point
 	for x := range grid {
 		for y := range grid[x] {
@@ -527,7 +609,9 @@ func Part2(file *os.File) {
 			}
 		}
 	}
-	if !Backtracking(grid, domains, &historic, initialQueue) {
+
+	// Backtracking
+	if !Backtracking(grid, domains, &historic, initialQueue, &state) {
 		fmt.Println("No solution found")
 		return
 	}
