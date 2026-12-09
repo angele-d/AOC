@@ -158,17 +158,6 @@ func FindConnections(grid [][]rune) {
 			}
 		}
 	}
-
-	for x := range rows {
-		for y := range len(grid[x]) {
-			fmt.Printf("[")
-			for k := range len(domains[x][y]) {
-				fmt.Printf("%s,", string(domains[x][y][k]))
-			}
-			fmt.Printf("] ; ")
-		}
-		fmt.Printf("\n")
-	}
 }
 
 func Part1(file *os.File) {
@@ -204,8 +193,302 @@ func Part1(file *os.File) {
 	fmt.Println(totalCost)
 }
 
+func deepCopyRuneXYK(domains [][][]rune) [][][]rune {
+	copyDomains := make([][][]rune, len(domains))
+	for x := range domains {
+		copyDomains[x] = make([][]rune, len(domains[x]))
+		for y := range domains[x] {
+			copyDomains[x][y] = append([]rune(nil), domains[x][y]...)
+		}
+	}
+	return copyDomains
+}
+
+func IsSingleLoop(grid [][]rune) bool {
+	rows := len(grid)
+
+	totalTilesToLoop := 0
+	visited := make([][]bool, rows)
+	for x := range grid {
+		visited[x] = make([]bool, len(grid[x]))
+		for _, r := range grid[x] {
+			if r != '#' {
+				totalTilesToLoop++
+			}
+		}
+	}
+
+	// Find the first case != '#'
+	startX, startY := -1, -1
+	for x := range grid {
+		for y, r := range grid[x] {
+			if r != '#' {
+				startX, startY = x, y
+				break
+			}
+		}
+		if startX != -1 {
+			break
+		}
+	}
+	if startX == -1 {
+		return false
+	}
+
+	// Loop search
+	queue := []Point{{X: startX, Y: startY}}
+	visited[startX][startY] = true
+	count := 0
+
+	for len(queue) > 0 {
+		current := queue[0]
+		queue = queue[1:]
+		count++
+
+		currentRune := grid[current.X][current.Y]
+
+		// Find the next case
+		for _, dir := range directions {
+			if !HasConnection(currentRune, dir.X, dir.Y) {
+				continue
+			}
+			nx := current.X + dir.X
+			ny := current.Y + dir.Y
+
+			// Out of the grid
+			if nx < 0 || nx >= rows || ny < 0 || ny >= len(grid[nx]) {
+				return false
+			}
+
+			neighbor := grid[nx][ny]
+			// Cannot be '#'
+			if neighbor == '#' {
+				return false
+			}
+
+			// Check the neighbor connection
+			if !HasConnection(neighbor, -dir.X, -dir.Y) {
+				return false
+			}
+
+			if !visited[nx][ny] {
+				visited[nx][ny] = true
+				queue = append(queue, Point{X: nx, Y: ny})
+			}
+		}
+	}
+
+	// Check that we have visited all the cases
+	return count == totalTilesToLoop
+}
+
+func Propagation(grid [][]rune, domains [][][]rune) bool {
+	changed := true
+
+	for changed {
+		changed = false
+
+		for x := range grid {
+			for y := range len(grid[x]) {
+				if grid[x][y] == '#' {
+					continue
+				}
+
+				currentDomain := domains[x][y]
+				remaining := make([]rune, 0, len(currentDomain))
+
+				for _, candidate := range currentDomain {
+					valid := true
+
+					for _, dir := range directions {
+						nx := x + dir.X
+						ny := y + dir.Y
+
+						connects := HasConnection(candidate, dir.X, dir.Y)
+
+						// Out of the grid
+						if nx < 0 || nx >= len(grid) || ny < 0 || ny >= len(grid[nx]) {
+							if connects {
+								valid = false
+								break
+							}
+							continue
+						}
+
+						// # -> No connexion
+						if grid[nx][ny] == '#' {
+							if connects {
+								valid = false
+								break
+							}
+							continue
+						}
+
+						// Need at least 1 compatible neighbor
+						compatible := false
+
+						for _, neighbor := range domains[nx][ny] {
+							neighborConnects := HasConnection(neighbor, -dir.X, -dir.Y)
+							if connects == neighborConnects {
+								compatible = true
+								break
+							}
+						}
+
+						if !compatible {
+							valid = false
+							break
+						}
+					}
+
+					if valid {
+						remaining = append(remaining, candidate)
+					}
+				}
+
+				if len(remaining) != len(currentDomain) {
+					domains[x][y] = remaining
+					changed = true
+				}
+			}
+		}
+	}
+	return true
+}
+
+func Backtracking(grid [][]rune, domains [][][]rune) bool {
+	if !Propagation(grid, domains) {
+		return false
+	}
+
+	// Search for the case with less possibilities
+	bestX, bestY := -1, -1
+	bestNbCandidates := len(candidates) + 1
+	for x := range grid {
+		for y := range grid[x] {
+			if grid[x][y] == '#' {
+				continue
+			}
+			nbCandidates := len(domains[x][y])
+			if nbCandidates > 1 && nbCandidates < bestNbCandidates {
+				bestNbCandidates = nbCandidates
+				bestX, bestY = x, y
+			}
+		}
+	}
+
+	// If each case has a defined form
+	if bestX == -1 {
+		// Recreate the grid
+		solvedGrid := make([][]rune, len(grid))
+		for x := range grid {
+			solvedGrid[x] = make([]rune, len(grid[x]))
+			for y := range grid[x] {
+				if grid[x][y] == '#' {
+					solvedGrid[x][y] = '#'
+				} else {
+					if len(domains[x][y]) != 1 {
+						return false
+					}
+					solvedGrid[x][y] = domains[x][y][0]
+				}
+			}
+		}
+
+		// Check if single connected
+		if !IsSingleLoop(solvedGrid) {
+			return false
+		}
+
+		// Definitly the correct grid
+		// Copy to the original grid
+		for x := range grid {
+			for y := range grid[x] {
+				grid[x][y] = solvedGrid[x][y]
+			}
+		}
+
+		return true
+	}
+
+	// Try each possible form for this case
+	for _, candidate := range domains[bestX][bestY] {
+		newDomains := deepCopyRuneXYK(domains)
+		newDomains[bestX][bestY] = []rune{candidate}
+
+		// Backtracking:
+		if Backtracking(grid, newDomains) {
+			// Solution found
+			for x := range domains {
+				for y := range domains {
+					domains[x][y] = newDomains[x][y]
+				}
+			}
+			return true
+		}
+	}
+
+	return false
+}
+
 func Part2(file *os.File) {
 
+	grid := [][]rune{}
+
+	scanner := bufio.NewScanner(file)
+	for scanner.Scan() {
+		line := scanner.Text()
+		line = strings.TrimSpace(line)
+		grid = append(grid, []rune(line))
+
+	}
+	if err := scanner.Err(); err != nil {
+		panic(err)
+	}
+
+	rows := len(grid)
+	if rows == 0 {
+		return
+	}
+
+	// Each case has a list of possible forms
+	domains := make([][][]rune, rows)
+
+	for x := range rows {
+		domains[x] = make([][]rune, len(grid[x]))
+		for y, r := range grid[x] {
+			switch r {
+			case '.':
+				// Append all candidates
+				domains[x][y] = append([]rune(nil), candidates...)
+			case '#':
+				// No possible connexion
+			default:
+				// Already known trace
+				domains[x][y] = []rune{r}
+			}
+		}
+	}
+
+	if !Backtracking(grid, domains) {
+		fmt.Println("No solution found")
+		return
+	}
+
+	costs := map[rune]int{'|': 2, '-': 3, 'F': 5, '7': 7, 'L': 11, 'J': 13}
+
+	totalCost := 0
+
+	for x, row := range grid {
+		for y, r := range row {
+			if baseCost, ok := costs[r]; ok {
+				positionFactor := 1 + x + 1000*y
+				totalCost += baseCost * positionFactor
+			}
+		}
+	}
+
+	fmt.Println(totalCost)
 }
 
 func main() {
