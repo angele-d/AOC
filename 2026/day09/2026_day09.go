@@ -7,18 +7,201 @@ import (
 	"strings"
 )
 
+func PrintGrid(grid [][]rune) {
+	for _, row := range grid {
+		fmt.Println(string(row))
+	}
+}
+
+type Point struct {
+	X int
+	Y int
+}
+
+var candidates = []rune{'|', '-', 'F', 'L', 'J', '7'}
+var directions = []Point{
+	{-1, 0}, // Up
+	{1, 0},  // Down
+	{0, -1}, // Left
+	{0, 1},  // Right
+}
+
+func HasConnection(r rune, dx, dy int) bool {
+	switch r {
+	case '|':
+		return dx != 0
+	case '-':
+		return dy != 0
+	case 'F':
+		return (dx == 1 && dy == 0) || (dx == 0 && dy == 1)
+	case '7':
+		return (dx == 1 && dy == 0) || (dx == 0 && dy == -1)
+	case 'L':
+		return (dx == -1 && dy == 0) || (dx == 0 && dy == 1)
+	case 'J':
+		return (dx == -1 && dy == 0) || (dx == 0 && dy == -1)
+	}
+	return false
+}
+
+func GetRune(grid [][]rune, x, y int) (rune, bool) {
+	if x < 0 || x >= len(grid) {
+		return 0, false
+	}
+	if y < 0 || y >= len(grid[x]) {
+		return 0, false
+	}
+	return grid[x][y], true
+}
+
+func FindConnections(grid [][]rune) {
+	rows := len(grid)
+	if rows == 0 {
+		return
+	}
+
+	// Each case has a list of possible forms
+	domains := make([][][]rune, rows)
+
+	for x := range rows {
+		domains[x] = make([][]rune, len(grid[x]))
+		for y, r := range grid[x] {
+			switch r {
+			case '.':
+				// Append all candidates
+				domains[x][y] = append([]rune(nil), candidates...)
+			case '#':
+				// No possible connexion
+			default:
+				// Already known trace
+				domains[x][y] = []rune{r}
+			}
+		}
+	}
+
+	changed := true
+
+	for changed {
+		changed = false
+
+		for x := range rows {
+			for y := range len(grid[x]) {
+				if grid[x][y] == '#' {
+					continue
+				}
+
+				currentDomain := domains[x][y]
+				remaining := make([]rune, 0, len(currentDomain))
+
+				for _, candidate := range currentDomain {
+					valid := true
+
+					for _, dir := range directions {
+						nx := x + dir.X
+						ny := y + dir.Y
+
+						connects := HasConnection(candidate, dir.X, dir.Y)
+
+						// Out of the grid
+						if nx < 0 || nx >= rows || ny < 0 || ny >= len(grid[nx]) {
+							if connects {
+								valid = false
+								break
+							}
+							continue
+						}
+
+						// # -> No connexion
+						if grid[nx][ny] == '#' {
+							if connects {
+								valid = false
+								break
+							}
+							continue
+						}
+
+						// Need at least 1 compatible neighbor
+						compatible := false
+
+						for _, neighbor := range domains[nx][ny] {
+							neighborConnects := HasConnection(neighbor, -dir.X, -dir.Y)
+							if connects == neighborConnects {
+								compatible = true
+								break
+							}
+						}
+
+						if !compatible {
+							valid = false
+							break
+						}
+					}
+
+					if valid {
+						remaining = append(remaining, candidate)
+					}
+				}
+
+				if len(remaining) != len(currentDomain) {
+					domains[x][y] = remaining
+					changed = true
+				}
+			}
+		}
+	}
+
+	// Replace only cases which form is certain
+	for x := range rows {
+		for y := range len(grid[x]) {
+			if grid[x][y] == '.' && len(domains[x][y]) == 1 {
+				grid[x][y] = domains[x][y][0]
+			}
+		}
+	}
+
+	for x := range rows {
+		for y := range len(grid[x]) {
+			fmt.Printf("[")
+			for k := range len(domains[x][y]) {
+				fmt.Printf("%s,", string(domains[x][y][k]))
+			}
+			fmt.Printf("] ; ")
+		}
+		fmt.Printf("\n")
+	}
+}
+
 func Part1(file *os.File) {
+
+	grid := [][]rune{}
 
 	scanner := bufio.NewScanner(file)
 	for scanner.Scan() {
 		line := scanner.Text()
 		line = strings.TrimSpace(line)
-		fmt.Println(line)
+		grid = append(grid, []rune(line))
+
 	}
 	if err := scanner.Err(); err != nil {
 		panic(err)
 	}
 
+	FindConnections(grid)
+
+	costs := map[rune]int{'|': 2, '-': 3, 'F': 5, '7': 7, 'L': 11, 'J': 13}
+
+	totalCost := 0
+
+	for x, row := range grid {
+		for y, r := range row {
+			if baseCost, ok := costs[r]; ok {
+				positionFactor := 1 + x + 1000*y
+				totalCost += baseCost * positionFactor
+			}
+		}
+	}
+
+	fmt.Println(totalCost)
 }
 
 func Part2(file *os.File) {
