@@ -28,6 +28,7 @@
   - [Struct](#struct)
     - [Point](#point)
       - [Directions](#directions)
+      - [Transform a \[\]Point into a string](#transform-a-point-into-a-string)
     - [LinkedList](#linkedlist)
     - [DoublyLinkedList](#doublylinkedlist)
       - [Circular DoublyLinkedList](#circular-doublylinkedlist)
@@ -51,11 +52,13 @@
   - [Print](#print)
     - [PrintGrid function](#printgrid-function)
   - [Circular indexing: Keeping a calcul between 0 and n-1](#circular-indexing-keeping-a-calcul-between-0-and-n-1)
-- [SPECIFICS](#specifics)
+- [ALGORITHMS](#algorithms)
   - [BFS - Breadth First Search](#bfs---breadth-first-search)
     - [BFS with multiple starting points and distances](#bfs-with-multiple-starting-points-and-distances)
   - [DFS - Depth First Search](#dfs---depth-first-search)
     - [DFS with multiple starting points and distances](#dfs-with-multiple-starting-points-and-distances)
+  - [A\*](#a)
+- [SPECIFICS](#specifics)
   - [Transformations : Symmetry, Rotation, Translation](#transformations--symmetry-rotation-translation)
   - [HasConnection(r rune, dx, dy int) bool](#hasconnectionr-rune-dx-dy-int-bool)
   - [Solve Linear System of Equations](#solve-linear-system-of-equations)
@@ -638,6 +641,21 @@ for _, dir := range directions {
     }
 
     fmt.Println(next)
+}
+```
+
+#### Transform a []Point into a string
+
+```go
+func stateKey(points []Point) string {
+	var b strings.Builder
+	for _, p := range points {
+		b.WriteString(strconv.Itoa(p.X))
+		b.WriteByte(',')
+		b.WriteString(strconv.Itoa(p.Y))
+		b.WriteByte(';')
+	}
+	return b.String()
 }
 ```
 
@@ -1438,7 +1456,7 @@ newIndex = (currentpos - x + n) % n
 
 ---
 
-# SPECIFICS
+# ALGORITHMS
 
 ## BFS - Breadth First Search
 
@@ -1550,6 +1568,171 @@ func DFS(graph map[int][]int, starts []int) map[int][]int {
     return distances
 }
 ```
+
+## A* 
+
+Below is defined the Heap for A*, its heuristic and a calculation of the distances of robots from there initial positions to the target positions.  
+The heuristic is based on the max distance that a robot need to compute to reach its target position.  
+An example of usage is the `2026/day10` problem where robots are represented by `@` and targets by `S`.
+
+```go
+type AStarNode struct {
+	robots []Point
+	dist   int
+	h      int
+	key    string
+}
+
+type PriorityQueue []AStarNode
+
+func (pq PriorityQueue) Len() int {
+	return len(pq)
+}
+func (pq PriorityQueue) Less(i, j int) bool {
+	fi := pq[i].dist + pq[i].h
+	fj := pq[j].dist + pq[j].h
+
+	if fi == fj {
+		return pq[i].h < pq[j].h
+	}
+
+	return fi < fj
+}
+func (pq PriorityQueue) Swap(i, j int) {
+	pq[i], pq[j] = pq[j], pq[i]
+}
+func (pq *PriorityQueue) Push(x any) {
+	*pq = append(*pq, x.(AStarNode))
+}
+func (pq *PriorityQueue) Pop() any {
+	old := *pq
+	n := len(old)
+	item := old[n-1]
+	*pq = old[:n-1]
+	return item
+}
+
+func heuristic(robots []Point, distances [][][]int) int {
+	maxDist := 0
+	for i, robot := range robots {
+		dist := distances[i][robot.X][robot.Y]
+		if dist == -1 {
+			return -1
+		}
+		if dist > maxDist {
+			maxDist = dist
+		}
+	}
+	return maxDist
+}
+
+func calculateDistances(grid [][]rune, start Point) [][]int {
+	distances := make([][]int, len(grid))
+	for i := range grid {
+		distances[i] = make([]int, len(grid[i]))
+		for j := range distances[i] {
+			distances[i][j] = -1
+		}
+	}
+	queue := []Point{start}
+	distances[start.X][start.Y] = 0
+	for head := 0; head < len(queue); head++ {
+		current := queue[head]
+		for _, dir := range directions {
+			next := Point{current.X + dir.X, current.Y + dir.Y}
+			elt, exists := GetRune(grid, next.X, next.Y)
+			if !exists || (elt != '.' && elt != 'S' && elt != '@') {
+				continue
+			}
+			if distances[next.X][next.Y] != -1 {
+				continue
+			}
+			distances[next.X][next.Y] = distances[current.X][current.Y] + 1
+			queue = append(queue, next)
+		}
+	}
+	return distances
+}
+
+func AStar(grid [][]rune, robotPoints []Point, sPoints []Point) int {
+	// Already at destination
+	if slices.Equal(robotPoints, sPoints) {
+		return 0
+	}
+
+	// Precompute distances for each robot
+	distances := make([][][]int, len(sPoints))
+	for i, target := range sPoints {
+		distances[i] = calculateDistances(grid, target)
+	}
+	// Initial heuristic
+	initialH := heuristic(robotPoints, distances)
+	if initialH == -1 {
+		return -1
+	}
+
+	// Initialize priority queue
+	pq := &PriorityQueue{}
+	heap.Init(pq)
+	initialKey := stateKey(robotPoints)
+	heap.Push(pq, AStarNode{robots: robotPoints, dist: 0, h: initialH, key: initialKey})
+
+	// Best known distance for each state
+	visited := make(map[string]int)
+	visited[initialKey] = 0
+
+	for pq.Len() > 0 {
+		current := heap.Pop(pq).(AStarNode)
+
+		// Ignore outdated entries
+		if best, exists := visited[current.key]; !exists || best != current.dist {
+			continue
+		}
+		// Goal reached
+		if slices.Equal(current.robots, sPoints) {
+			return current.dist
+		}
+
+		// Explore all possible directions
+		for _, dir := range directions {
+			possibleNext := make([]Point, 0, len(current.robots))
+			isDifferent := false
+			for _, point := range current.robots {
+				next := Point{point.X + dir.X, point.Y + dir.Y}
+				elt, exists := GetRune(grid, next.X, next.Y)
+				if exists && (elt == '.' || elt == 'S' || elt == '@') {
+					possibleNext = append(possibleNext, next)
+					isDifferent = true
+				} else {
+					possibleNext = append(possibleNext, point)
+				}
+			}
+			// No robot moved
+			if !isDifferent {
+				continue
+			}
+			key := stateKey(possibleNext)
+			newDist := current.dist + 1
+			// Ignore states already reached with a better cost
+			if oldDist, exists := visited[key]; exists && oldDist <= newDist {
+				continue
+			}
+			// Calculate heuristic
+			h := heuristic(possibleNext, distances)
+			if h == -1 {
+				continue
+			}
+			visited[key] = newDist
+
+			heap.Push(pq, AStarNode{robots: possibleNext, dist: newDist, h: h, key: key})
+		}
+	}
+	return -1
+}
+```
+
+--- 
+# SPECIFICS
 
 ## Transformations : Symmetry, Rotation, Translation
 

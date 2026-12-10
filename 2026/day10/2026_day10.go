@@ -2,9 +2,11 @@ package main
 
 import (
 	"bufio"
+	"container/heap"
 	"fmt"
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -123,58 +125,167 @@ func Part1(file *os.File) map[int][]Point {
 	return allSPoints
 }
 
-type distOfRobots struct {
+func stateKey(points []Point) string {
+	var b strings.Builder
+
+	for _, p := range points {
+		b.WriteString(strconv.Itoa(p.X))
+		b.WriteByte(',')
+		b.WriteString(strconv.Itoa(p.Y))
+		b.WriteByte(';')
+	}
+	return b.String()
+}
+
+type AStarNode struct {
 	robots []Point
 	dist   int
+	h      int
+	key    string
 }
 
-func stateKey(points []Point) string {
-	return fmt.Sprint(points)
+type PriorityQueue []AStarNode
+
+func (pq PriorityQueue) Len() int {
+	return len(pq)
+}
+func (pq PriorityQueue) Less(i, j int) bool {
+	fi := pq[i].dist + pq[i].h
+	fj := pq[j].dist + pq[j].h
+	if fi == fj {
+		return pq[i].h < pq[j].h
+	}
+	return fi < fj
+}
+func (pq PriorityQueue) Swap(i, j int) {
+	pq[i], pq[j] = pq[j], pq[i]
+}
+func (pq *PriorityQueue) Push(x any) {
+	*pq = append(*pq, x.(AStarNode))
+}
+func (pq *PriorityQueue) Pop() any {
+	old := *pq
+	n := len(old)
+	item := old[n-1]
+	*pq = old[:n-1]
+	return item
 }
 
-func BFSPart2(grid [][]rune, robotPoints []Point, sPoints []Point) int {
-	// Map: key = node, value = distance from start
+func heuristic(robots []Point, distances [][][]int) int {
+	maxDist := 0
+	for i, robot := range robots {
+		dist := distances[i][robot.X][robot.Y]
+		if dist == -1 {
+			return -1
+		}
+		if dist > maxDist {
+			maxDist = dist
+		}
+	}
+	return maxDist
+}
 
-	queue := []distOfRobots{{robotPoints, 0}}
-	visited := make(map[string]bool)
-	visited[stateKey(robotPoints)] = true
-	distances := make(map[string]int)
-	distances[stateKey(robotPoints)] = 0
-
-	for len(queue) > 0 {
-		current := queue[0]
-		queue = queue[1:]
-
+func calculateDistances(grid [][]rune, start Point) [][]int {
+	distances := make([][]int, len(grid))
+	for i := range grid {
+		distances[i] = make([]int, len(grid[i]))
+		for j := range distances[i] {
+			distances[i][j] = -1
+		}
+	}
+	queue := []Point{start}
+	distances[start.X][start.Y] = 0
+	for head := 0; head < len(queue); head++ {
+		current := queue[head]
 		for _, dir := range directions {
-			var possibleNext []Point
+			next := Point{current.X + dir.X, current.Y + dir.Y}
+			elt, exists := GetRune(grid, next.X, next.Y)
+			if !exists || (elt != '.' && elt != 'S' && elt != '@') {
+				continue
+			}
+			if distances[next.X][next.Y] != -1 {
+				continue
+			}
+			distances[next.X][next.Y] = distances[current.X][current.Y] + 1
+			queue = append(queue, next)
+		}
+	}
+	return distances
+}
+
+func AStar(grid [][]rune, robotPoints []Point, sPoints []Point) int {
+	// Already at destination
+	if slices.Equal(robotPoints, sPoints) {
+		return 0
+	}
+
+	// Precompute distances for each robot
+	distances := make([][][]int, len(sPoints))
+	for i, target := range sPoints {
+		distances[i] = calculateDistances(grid, target)
+	}
+	// Initial heuristic
+	initialH := heuristic(robotPoints, distances)
+	if initialH == -1 {
+		return -1
+	}
+
+	// Initialize priority queue
+	pq := &PriorityQueue{}
+	heap.Init(pq)
+	initialKey := stateKey(robotPoints)
+	heap.Push(pq, AStarNode{robots: robotPoints, dist: 0, h: initialH, key: initialKey})
+
+	// Best known distance for each state
+	visited := make(map[string]int)
+	visited[initialKey] = 0
+
+	for pq.Len() > 0 {
+		current := heap.Pop(pq).(AStarNode)
+
+		// Ignore outdated entries
+		if best, exists := visited[current.key]; !exists || best != current.dist {
+			continue
+		}
+		// Goal reached
+		if slices.Equal(current.robots, sPoints) {
+			return current.dist
+		}
+
+		// Explore all possible directions
+		for _, dir := range directions {
+			possibleNext := make([]Point, 0, len(current.robots))
 			isDifferent := false
 			for _, point := range current.robots {
-				next := Point{X: point.X + dir.X, Y: point.Y + dir.Y}
-				if elt, exists := GetRune(grid, next.X, next.Y); exists {
-					if elt == '.' || elt == 'S' || elt == '@' {
-						possibleNext = append(possibleNext, next)
-						isDifferent = true
-					} else {
-						possibleNext = append(possibleNext, point)
-					}
+				next := Point{point.X + dir.X, point.Y + dir.Y}
+				elt, exists := GetRune(grid, next.X, next.Y)
+				if exists && (elt == '.' || elt == 'S' || elt == '@') {
+					possibleNext = append(possibleNext, next)
+					isDifferent = true
 				} else {
 					possibleNext = append(possibleNext, point)
 				}
 			}
-			if isDifferent {
-				if !visited[stateKey(possibleNext)] || distances[stateKey(possibleNext)] > current.dist+1 {
-					distances[stateKey(possibleNext)] = current.dist + 1
-					visited[stateKey(possibleNext)] = true
-					queue = append(queue, distOfRobots{possibleNext, current.dist + 1})
-				}
+			// No robot moved
+			if !isDifferent {
+				continue
 			}
-			if slices.Equal(possibleNext, sPoints) {
-				return current.dist + 1
+			key := stateKey(possibleNext)
+			newDist := current.dist + 1
+			// Ignore states already reached with a better cost
+			if oldDist, exists := visited[key]; exists && oldDist <= newDist {
+				continue
 			}
+			// Calculate heuristic
+			h := heuristic(possibleNext, distances)
+			if h == -1 {
+				continue
+			}
+			visited[key] = newDist
 
+			heap.Push(pq, AStarNode{robots: possibleNext, dist: newDist, h: h, key: key})
 		}
 	}
-
 	return -1
 }
 
@@ -213,22 +324,13 @@ func Part2(file *os.File, allSPoints map[int][]Point) {
 	gridNb++
 	grid = [][]rune{}
 
-	fmt.Println(allRobotsInGrid)
-	fmt.Println(allSPoints)
-
 	result := 1
-
 	for i, robots := range allRobotsInGrid {
-		PrintGrid(allGrids[i])
-		fmt.Printf("Search grid with")
-		fmt.Println(robots, allSPoints[i])
-		fewestInstructions := BFSPart2(allGrids[i], robots, allSPoints[i])
-		fmt.Printf("  Add %d\n", fewestInstructions)
+		fewestInstructions := AStar(allGrids[i], robots, allSPoints[i])
 		result = result * fewestInstructions
 	}
 
 	fmt.Println(result)
-
 }
 
 func main() {
