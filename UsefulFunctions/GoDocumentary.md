@@ -16,7 +16,7 @@
     - [Calculate occurences of each character in a string (When you don't want to find the max occurence)](#calculate-occurences-of-each-character-in-a-string-when-you-dont-want-to-find-the-max-occurence)
   - [Runes : Grid = \[\]string or \[\]\[\]rune](#runes--grid--string-or-rune)
     - [DeepCopy of a \[\]\[\]rune and a \[\]\[\]\[\]rune](#deepcopy-of-a-rune-and-a-rune)
-    - [GetRune - Check if out of bounds](#getrune---check-if-out-of-bounds)
+    - [GetRune(grid \[\]\[\]rune, x, y int) - Check if out of bounds](#getrunegrid-rune-x-y-int---check-if-out-of-bounds)
     - [Exploring a rune](#exploring-a-rune)
   - [Maps = Hash tables](#maps--hash-tables)
     - [Get the key of the maximum value in a map](#get-the-key-of-the-maximum-value-in-a-map)
@@ -339,7 +339,7 @@ func deepCopyRuneXYK(domains [][][]rune) [][][]rune {
 }
 ```
 
-### GetRune - Check if out of bounds
+### GetRune(grid [][]rune, x, y int) - Check if out of bounds
 
 ```go
 func GetRune(grid [][]rune, x, y int) (rune, bool) {
