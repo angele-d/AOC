@@ -58,6 +58,7 @@
   - [DFS - Depth First Search](#dfs---depth-first-search)
     - [DFS with multiple starting points and distances](#dfs-with-multiple-starting-points-and-distances)
   - [A\*](#a)
+    - [Example: 2026/day10 with robots and targets](#example-2026day10-with-robots-and-targets)
 - [SPECIFICS](#specifics)
   - [Transformations : Symmetry, Rotation, Translation](#transformations--symmetry-rotation-translation)
   - [HasConnection(r rune, dx, dy int) bool](#hasconnectionr-rune-dx-dy-int-bool)
@@ -1570,6 +1571,182 @@ func DFS(graph map[int][]int, starts []int) map[int][]int {
 ```
 
 ## A* 
+
+A* is a pathfinding algorithm that finds the shortest path between two states. It uses a heuristic to estimate the cost from the current state to the goal state, allowing it to prioritize exploring states that are more likely to lead to the goal.  
+In the algorithm above, `G` is the cost from the start node to the current node, and `H` is the heuristic cost to the goal. The priority queue is used to explore nodes with the lowest total cost (`G + H`) first.  
+
+**A\* Algorithm Implementation:**
+
+```go
+// import "container/heap"
+
+// Node represents a state explored by A*.
+type Node[S comparable] struct {
+    State S
+    G     int // Cost from the start node to this node
+    H     int // Heuristic cost to the goal
+    Index int // Index of the node in the priority queue
+}
+
+// PriorityQueue implements a min-heap.
+type PriorityQueue[S comparable] []*Node[S]
+
+func (pq PriorityQueue[S]) Len() int {
+    return len(pq)
+}
+func (pq PriorityQueue[S]) Less(i, j int) bool {
+    fi := pq[i].G + pq[i].H
+    fj := pq[j].G + pq[j].H
+    if fi == fj {
+        return pq[i].H < pq[j].H
+    }
+    return fi < fj
+}
+func (pq PriorityQueue[S]) Swap(i, j int) {
+    pq[i], pq[j] = pq[j], pq[i]
+    pq[i].Index = i
+    pq[j].Index = j
+}
+func (pq *PriorityQueue[S]) Push(x any) {
+    node := x.(*Node[S])
+    node.Index = len(*pq)
+    *pq = append(*pq, node)
+}
+func (pq *PriorityQueue[S]) Pop() any {
+    old := *pq
+    n := len(old)
+    node := old[n-1]
+    old[n-1] = nil
+    node.Index = -1
+    *pq = old[:n-1]
+    return node
+}
+
+// Neighbor represents a reachable state and its transition cost.
+type Neighbor[S comparable] struct {
+    State S
+    Cost  int
+}
+
+/* AStar searches for the shortest path between two states.
+start: initial state
+isGoal: returns true when the goal is reached
+neighbors: returns reachable states and transition costs
+heuristic: estimates the remaining cost to the goal
+Returns the optimal cost and whether a solution was found. */
+func AStar[S comparable](start S, isGoal func(S) bool, neighbors func(S) []Neighbor[S], heuristic func(S) int,) (int, bool) {
+    pq := &PriorityQueue[S]{}
+    heap.Init(pq)
+    startNode := &Node[S]{State: start,G: 0,H: heuristic(start)}
+    heap.Push(pq, startNode)
+
+    bestCost := make(map[S]int)
+    bestCost[start] = 0
+
+    for pq.Len() > 0 {
+        current := heap.Pop(pq).(*Node[S])
+
+        // Ignore outdated entries.
+        if best, exists := bestCost[current.State]; !exists || best != current.G {
+            continue
+        }
+
+        // Goal reached.
+        if isGoal(current.State) {
+            return current.G, true
+        }
+
+        for _, neighbor := range neighbors(current.State) {
+            if neighbor.Cost < 0 {
+                continue
+            }
+            newG := current.G + neighbor.Cost
+            if oldG, exists := bestCost[neighbor.State]; exists && oldG <= newG {
+                continue
+            }
+
+            bestCost[neighbor.State] = newG
+
+            node := &Node[S]{State: neighbor.State,G: newG,H: heuristic(neighbor.State)}
+            heap.Push(pq, node)
+        }
+    }
+
+    return -1, false
+}
+```
+
+**Usage to find a path in a grid:**  
+```go
+type Point struct {
+    X int
+    Y int
+}
+func heuristic(a, b Point) int {
+    // Manhattan distance
+    dx := a.X - b.X
+    dy := a.Y - b.Y
+    if dx < 0 {
+        dx = -dx
+    }
+    if dy < 0 {
+        dy = -dy
+    }
+    return dx + dy
+}
+func getNeighbors(grid [][]rune,current Point,) []astar.Neighbor[Point] {
+
+    directions := []Point{
+        {-1, 0},
+        {1, 0},
+        {0, -1},
+        {0, 1},
+    }
+
+    var result []astar.Neighbor[Point]
+
+    for _, dir := range directions {
+        next := Point{current.X + dir.X,current.Y + dir.Y,}
+        if next.X < 0 || next.X >= len(grid) {
+            continue
+        }
+        if next.Y < 0 || next.Y >= len(grid[next.X]) {
+            continue
+        }
+        if grid[next.X][next.Y] == '#' {
+            continue
+        }
+        result = append(result, astar.Neighbor[Point]{State: next,Cost:  1})
+    }
+    return result
+}
+
+start := Point{0, 0}
+goal := Point{5, 8}
+cost, found := astar.AStar(
+    start,
+    // Goal-checking function
+    func(p Point) bool {
+        return p == goal
+    },
+    // Neighbor-generating function
+    func(p Point) []astar.Neighbor[Point] {
+        return getNeighbors(grid, p)
+    },
+    // Heuristic function
+    func(p Point) int {
+        return heuristic(p, goal)
+    },
+)
+if found {
+    fmt.Println("Shortest path:", cost)
+} else {
+    fmt.Println("No path found")
+}
+```
+
+
+### Example: 2026/day10 with robots and targets
 
 Below is defined the Heap for A*, its heuristic and a calculation of the distances of robots from there initial positions to the target positions.  
 The heuristic is based on the max distance that a robot need to compute to reach its target position.  
