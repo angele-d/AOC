@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 )
 
 func PrintGrid(grid [][]rune) {
@@ -81,13 +82,17 @@ func tryCondition(x int64, op Operation) bool {
 	}
 }
 
-func reverse(values map[int64]bool, operation Operation) map[int64]bool {
-	result := make(map[int64]bool)
+type Set map[int64]struct{}
+
+func reverse(result, values Set, operation Operation) {
+	for x := range result {
+		delete(result, x)
+	}
 
 	for x := range values {
 		if operation.hasIf { // If
 			if !tryCondition(x, operation) {
-				result[x] = true
+				result[x] = struct{}{}
 			}
 
 			var newX int64
@@ -97,18 +102,17 @@ func reverse(values map[int64]bool, operation Operation) map[int64]bool {
 				newX = operation.opNumber - x
 			}
 			if tryCondition(newX, operation) {
-				result[newX] = true
+				result[newX] = struct{}{}
 			}
 
 		} else {
 			if operation.isPlus {
-				result[x-operation.opNumber] = true
+				result[x-operation.opNumber] = struct{}{}
 			} else {
-				result[operation.opNumber-x] = true
+				result[operation.opNumber-x] = struct{}{}
 			}
 		}
 	}
-	return result
 }
 
 func Part2(file *os.File) {
@@ -138,13 +142,27 @@ func Part2(file *os.File) {
 		panic(err)
 	}
 
-	values := map[int64]bool{2026: true}
+	values := Set{2026: {}}
+	buffer := make(Set, len(values)*2)
 
-	for _, a := range slices.Backward(allOp) {
-		values = reverse(values, a)
+	for i, a := range slices.Backward(allOp) {
+		start := time.Now()
+
+		reverse(buffer, values, a)
+
+		values, buffer = buffer, values
+
+		fmt.Printf(
+			"Op %3d | valeurs: %10d | durée: %v\n",
+			i,
+			len(values),
+			time.Since(start),
+		)
+		if len(values) == 0 {
+			break
+		}
 	}
 
-	fmt.Println(values)
 	fmt.Println(len(values))
 
 }
