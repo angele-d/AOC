@@ -60,7 +60,8 @@
   - [A\*](#a)
     - [Example: 2026/day10 with robots and targets](#example-2026day10-with-robots-and-targets)
 - [SPECIFICS](#specifics)
-  - [Transformations : Symmetry, Rotation, Translation](#transformations--symmetry-rotation-translation)
+  - [Intervals operations](#intervals-operations)
+  - [Transformations on Point : Symmetry, Rotation, Translation](#transformations-on-point--symmetry-rotation-translation)
   - [HasConnection(r rune, dx, dy int) bool](#hasconnectionr-rune-dx-dy-int-bool)
   - [Solve Linear System of Equations](#solve-linear-system-of-equations)
   - [Manhattan distance](#manhattan-distance)
@@ -1275,6 +1276,16 @@ for i := range 10{
 ```
 
 ```go
+for i := len(allOp)-1; i >= 0 ; i --{
+    fmt.Println(allOp[i])
+}
+//equivalent to:
+for _, a := range slices.Backward(allOp) {
+    fmt.Println(a)
+}
+```
+
+```go
 // Search inside a slice = dunamic array
 numbers := []int{10, 20, 30, 40}
 
@@ -1911,7 +1922,50 @@ func AStar(grid [][]rune, robotPoints []Point, sPoints []Point) int {
 --- 
 # SPECIFICS
 
-## Transformations : Symmetry, Rotation, Translation
+## Intervals operations
+
+```go
+type Interval struct {
+	Min int64
+	Max int64
+}
+
+const (
+	minInt64 = -1 << 63
+	maxInt64 = 1<<63 - 1
+)
+
+func MergeIntervals(values []Interval) []Interval {
+	if len(values) == 0 {
+		return nil
+	}
+	sort.Slice(values, func(i, j int) bool {
+		return values[i].Min < values[j].Min
+	})
+
+	result := []Interval{values[0]}
+	for _, current := range values[1:] {
+		last := &result[len(result)-1]
+		// Merge intervals
+		adjacent := last.Max != maxInt64 && current.Min == last.Max+1
+		if current.Min <= last.Max || adjacent {
+			if current.Max > last.Max {
+				last.Max = current.Max
+			}
+		} else {
+			result = append(result, current)
+		}
+	}
+	return result
+}
+
+func Intersection(a, b Interval) (Interval, bool) {
+	result := Interval{max(a.Min, b.Min), min(a.Max, b.Max)}
+	return result, result.Min <= result.Max
+}
+```
+
+## Transformations on Point : Symmetry, Rotation, Translation
 
 ```go
 type Point struct {
