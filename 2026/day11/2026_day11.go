@@ -6,16 +6,10 @@ import (
 	"os"
 	"regexp"
 	"slices"
+	"sort"
 	"strconv"
 	"strings"
-	"time"
 )
-
-func PrintGrid(grid [][]rune) {
-	for _, row := range grid {
-		fmt.Println(string(row))
-	}
-}
 
 func Part1(file *os.File) {
 
@@ -74,45 +68,99 @@ type Operation struct {
 	ifNumber    int64
 }
 
-func tryCondition(x int64, op Operation) bool {
-	if op.ifCondition { // >
-		return x > op.ifNumber
-	} else {
-		return x < op.ifNumber
-	}
+type Interval struct {
+	Min int64
+	Max int64
 }
 
-type Set map[int64]struct{}
+const (
+	minInt64 = -1 << 63
+	maxInt64 = 1<<63 - 1
+)
 
-func reverse(result, values Set, operation Operation) {
-	for x := range result {
-		delete(result, x)
+func OpOnInterval(i Interval, operation Operation) Interval {
+	if operation.isPlus {
+		return Interval{i.Min - operation.opNumber, i.Max - operation.opNumber}
+	}
+	return Interval{operation.opNumber - i.Max, operation.opNumber - i.Min}
+}
+
+func Intersection(a, b Interval) (Interval, bool) {
+	result := Interval{max(a.Min, b.Min), min(a.Max, b.Max)}
+	return result, result.Min <= result.Max
+}
+
+func NormalizeIntervals(values []Interval) []Interval {
+	if len(values) == 0 {
+		return nil
 	}
 
-	for x := range values {
+	sort.Slice(values, func(i, j int) bool {
+		return values[i].Min < values[j].Min
+	})
+
+	result := []Interval{values[0]}
+	for _, current := range values[1:] {
+		last := &result[len(result)-1]
+		// Merge intervals
+		adjacent := last.Max != maxInt64 && current.Min == last.Max+1
+		if current.Min <= last.Max || adjacent {
+			if current.Max > last.Max {
+				last.Max = current.Max
+			}
+		} else {
+			result = append(result, current)
+		}
+	}
+	return result
+}
+
+func reverse(values []Interval, operation Operation) []Interval {
+	var result []Interval
+
+	for _, x := range values {
 		if operation.hasIf { // If
-			if !tryCondition(x, operation) {
-				result[x] = struct{}{}
+			var falseDomain Interval
+			var trueDomain Interval
+
+			if operation.ifCondition { // >
+				falseDomain = Interval{minInt64, operation.ifNumber}
+				trueDomain = Interval{minInt64, maxInt64}
+				if operation.ifNumber == maxInt64 {
+					trueDomain.Min = maxInt64
+					trueDomain.Max = minInt64
+				} else {
+					trueDomain.Min = operation.ifNumber + 1
+				}
+			} else { // <
+				falseDomain = Interval{operation.ifNumber, maxInt64}
+				trueDomain = Interval{minInt64, maxInt64}
+				if operation.ifNumber == minInt64 {
+					trueDomain.Min = maxInt64
+					trueDomain.Max = minInt64
+				} else {
+					trueDomain.Max = operation.ifNumber - 1
+				}
 			}
 
-			var newX int64
-			if operation.isPlus {
-				newX = x - operation.opNumber
-			} else {
-				newX = operation.opNumber - x
+			// False condition
+			if part, ok := Intersection(x, falseDomain); ok {
+				result = append(result, part)
 			}
-			if tryCondition(newX, operation) {
-				result[newX] = struct{}{}
+			// True condition
+			if trueDomain.Min <= trueDomain.Max {
+				previous := OpOnInterval(x, operation)
+				if part, ok := Intersection(previous, trueDomain); ok {
+					result = append(result, part)
+				}
 			}
 
 		} else {
-			if operation.isPlus {
-				result[x-operation.opNumber] = struct{}{}
-			} else {
-				result[operation.opNumber-x] = struct{}{}
-			}
+			result = append(result, OpOnInterval(x, operation))
 		}
 	}
+
+	return NormalizeIntervals(result)
 }
 
 func Part2(file *os.File) {
@@ -142,29 +190,21 @@ func Part2(file *os.File) {
 		panic(err)
 	}
 
-	values := Set{2026: {}}
-	buffer := make(Set, len(values)*2)
+	values := []Interval{{2026, 2026}}
+	for _, a := range slices.Backward(allOp) {
+		values = reverse(values, a)
 
-	for i, a := range slices.Backward(allOp) {
-		start := time.Now()
-
-		reverse(buffer, values, a)
-
-		values, buffer = buffer, values
-
-		fmt.Printf(
-			"Op %3d | valeurs: %10d | durée: %v\n",
-			i,
-			len(values),
-			time.Since(start),
-		)
 		if len(values) == 0 {
 			break
 		}
 	}
 
-	fmt.Println(len(values))
+	var nbID int64 = 0
+	for _, i := range values {
+		nbID += i.Max - i.Min + 1
 
+	}
+	fmt.Println(nbID)
 }
 
 func main() {
