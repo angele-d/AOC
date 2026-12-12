@@ -55,6 +55,8 @@
 - [ALGORITHMS](#algorithms)
   - [BFS - Breadth First Search](#bfs---breadth-first-search)
     - [BFS with multiple starting points and distances](#bfs-with-multiple-starting-points-and-distances)
+  - [Dijkstra](#dijkstra)
+    - [Dijkstra with multiple starting points](#dijkstra-with-multiple-starting-points)
   - [DFS - Depth First Search](#dfs---depth-first-search)
     - [DFS with multiple starting points and distances](#dfs-with-multiple-starting-points-and-distances)
   - [A\*](#a)
@@ -1530,6 +1532,68 @@ func BFS(m map[int][]int, starts []int) map[int][]int {
 	return distances
 }
 ```
+
+## Dijkstra
+
+```go
+type Item struct {
+	Node     int
+	Distance int64
+}
+type PriorityQueue []Item
+
+func (pq PriorityQueue) Len() int {
+	return len(pq)
+}
+func (pq PriorityQueue) Less(i, j int) bool {
+	return pq[i].Distance < pq[j].Distance
+}
+func (pq PriorityQueue) Swap(i, j int) {
+	pq[i], pq[j] = pq[j], pq[i]
+}
+func (pq *PriorityQueue) Push(x any) {
+	*pq = append(*pq, x.(Item))
+}
+func (pq *PriorityQueue) Pop() any {
+	old := *pq
+	n := len(old)
+	item := old[n-1]
+	*pq = old[:n-1]
+	return item
+}
+
+func Dijkstra(graph Graph, start int) []int64 {
+	distances := make([]int64, len(graph))
+	for i := range distances {
+		distances[i] = INF
+	}
+	distances[start] = 0
+
+	pq := &PriorityQueue{{start, 0}}
+	heap.Init(pq)
+
+	for pq.Len() > 0 {
+		current := heap.Pop(pq).(Item)
+		if current.Distance > distances[current.Node] {
+			continue
+		}
+		for _, neighbor := range graph[current.Node] {
+			newDistance := current.Distance + neighbor.Weigth
+			if newDistance < distances[neighbor.To] {
+				distances[neighbor.To] = newDistance
+				heap.Push(pq, Item{neighbor.To, newDistance})
+			}
+		}
+	}
+	return distances
+}
+```
+
+### Dijkstra with multiple starting points
+
+
+
+
 
 ## DFS - Depth First Search
 
